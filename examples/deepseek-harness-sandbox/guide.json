@@ -1,0 +1,2610 @@
+{
+  "title": "沙箱源码解析指南",
+  "version": "v0.4.0-alpha.1   /   e018ed8b99",
+  "intro": "同一份 report.txt，为什么文件工具能写，PowerShell 却未必得到授权？沿一次写入，追到权限决策、进程启动与文件落盘。",
+  "blob": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
+  "repository": "https://github.com/deepseek-ai/deepseek-harness",
+  "revision": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
+  "chapters": [
+    {
+      "id": "try",
+      "title": "试一试，谁能写入文件？",
+      "blocks": [
+        {
+          "p": "假设工程目录是 project，会话另获准写入一个独立的 exports 目录。现在要把测试摘要保存为 report.txt。选择平台、权限和保存位置，比较同一请求经过两条执行路径时的授权结果。"
+        },
+        {
+          "h3": "写入策略对照"
+        },
+        {
+          "p": "选择任意组合，查看基于源码的策略推演。网页不会执行命令。"
+        },
+        {
+          "panel": [
+            {
+              "进程后端": [
+                "Windows · ACL",
+                "Linux · bwrap",
+                "Linux · Landlock",
+                "macOS · Seatbelt"
+              ],
+              "会话模式": [
+                "workspace-write",
+                "read-only"
+              ],
+              "report.txt 位置": [
+                "额外授权目录",
+                "项目工作区",
+                "其他普通目录"
+              ]
+            },
+            [
+              [
+                [
+                  "PowerShell",
+                  "策略未授予写权限",
+                  "Windows 进程后端不接收额外目录授权。后端标为 partial。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "exports 是额外授权根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "PowerShell",
+                  "策略授予写权限",
+                  "受限令牌纳入工作区写 SID。后端标为 partial。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "project 是工作区根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "PowerShell",
+                  "策略未授予写权限",
+                  "目标不在授权根或临时区。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "PowerShell",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "PowerShell",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "PowerShell",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "bwrap 将授权根重新绑定为可写。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "exports 是额外授权根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "bwrap 将授权根重新绑定为可写。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "project 是工作区根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "目标不在授权根或临时区。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "Landlock 将授权根加入可写清单，执行完整性取决于内核 ABI。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "exports 是额外授权根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "Landlock 将授权根加入可写清单，执行完整性取决于内核 ABI。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "project 是工作区根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "目标不在授权根或临时区。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "Seatbelt 为可写目录增加子树例外。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "exports 是额外授权根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略授予写权限",
+                  "Seatbelt 为可写目录增加子树例外。"
+                ],
+                [
+                  "内置 write",
+                  "策略授予写权限",
+                  "project 是工作区根。目标通过路径检查。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "目标不在授权根或临时区。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ],
+              [
+                [
+                  "Bash",
+                  "策略未授予写权限",
+                  "只读策略不为普通文件增加写授权。"
+                ],
+                [
+                  "内置 write",
+                  "策略未授予写权限",
+                  "路径未获准写入，返回 FS_SANDBOX_DENIED。"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "p": "目录均真实存在且彼此独立，目标是新的普通文件，排除临时目录、别名、并发修改与其他授权。结果仅描述这一层是否授予写权限，实际写入还受系统权限、底层文件系统和工具自身条件约束。"
+        },
+        {
+          "tip": "先看 Windows 的「额外授权目录」。内置 write 会检查注册的 exports。Windows 进程后端只接收工作区和私有临时目录等参数，不会因为这次注册而多拿一份目录授权。切到 Linux 的 bwrap，再看同一目录。"
+        },
+        {
+          "links": [
+            [
+              "两条执行路径",
+              "#map"
+            ],
+            [
+              "Windows 的授权细节",
+              "#windows"
+            ],
+            [
+              "直接看 31 项实测",
+              "#tests"
+            ],
+            [
+              "Agent 复刻路线",
+              "#port"
+            ]
+          ]
+        },
+        {
+          "h3": "沙箱究竟管什么？"
+        },
+        {
+          "p": "这里讨论的是进程和内置文件操作的文件系统效果，重点是写入。SandboxMode 不承诺阻断网络、隐藏进程或保密所有可读文件。上游明确把项目列为未经安全审计的开发者预览版。处理不可信任务时，仍需独立环境、最小权限和备份。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/index.ts",
+            36,
+            45,
+            "SandboxMode"
+          ]
+        },
+        {
+          "source": [
+            "SAFETY.zh.md",
+            5,
+            23,
+            "沙箱限制"
+          ]
+        }
+      ],
+      "group": "第一部分 · 全景与策略"
+    },
+    {
+      "id": "map",
+      "title": "一次写入，两条执行路径",
+      "blocks": [
+        {
+          "p": "模型选择工具时就决定了后半段。下图按执行先后从左往右读。两路都查询同一个策略服务，却各自负责执行。点击任意方框跳转。"
+        },
+        {
+          "graph": [
+            [
+              [
+                [
+                  "a",
+                  "Bash / pwsh",
+                  "shell"
+                ],
+                [
+                  "b",
+                  "write / edit",
+                  "files"
+                ]
+              ],
+              [
+                [
+                  "p",
+                  "逐次解析策略",
+                  "policy"
+                ]
+              ],
+              [
+                [
+                  "c",
+                  "包装命令参数",
+                  "shell"
+                ],
+                [
+                  "f",
+                  "复核物理路径",
+                  "files"
+                ]
+              ],
+              [
+                [
+                  "r",
+                  "系统后端",
+                  "posix"
+                ],
+                [
+                  "w",
+                  "本地文件写入",
+                  "files"
+                ]
+              ]
+            ],
+            [
+              [
+                "a",
+                "p"
+              ],
+              [
+                "b",
+                "p"
+              ],
+              [
+                "p",
+                "c"
+              ],
+              [
+                "p",
+                "f"
+              ],
+              [
+                "c",
+                "r"
+              ],
+              [
+                "f",
+                "w"
+              ]
+            ]
+          ]
+        },
+        {
+          "h3": "读懂三个容易混淆的字段"
+        },
+        {
+          "table": [
+            [
+              "字段",
+              "它回答什么",
+              "读数示例"
+            ],
+            [
+              "mode",
+              "这次允许哪些文件操作？",
+              "workspace-write，允许指定范围内写入"
+            ],
+            [
+              "enforcement",
+              "该进程后端能兑现多少承诺？",
+              "full 或 partial，后者表示只覆盖一部分"
+            ],
+            [
+              "denied",
+              "命令结果是否符合该后端的拒绝特征？",
+              "true 是诊断判断。false 不能证明命令成功"
+            ]
+          ]
+        },
+        {
+          "p": "例如一条命令因测试失败返回 1，系统仍可能完整执行了沙箱规则，但没有阻止文件访问。此时可以同时看见 full、denied=false 和非零退出码。内置文件工具有自己的结构化错误通道。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/index.ts",
+            81,
+            93,
+            "SandboxEnforcement"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/index.ts",
+            129,
+            151,
+            "ConfinedArgv"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            194,
+            210,
+            "result.sandbox.enforcement"
+          ]
+        },
+        {
+          "h3": "先核对装配，再谈默认值"
+        },
+        {
+          "p": "在这个提交的 base 配置中，系统装入本地沙箱、策略服务与 fs-sandbox。在 Windows 上选用 pwsh-sandbox，其他平台选用 bash-sandbox。这个组合决定了下文的主路径。自定义 SDK 或插件组合要先核对自己挂载的服务。"
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            269,
+            299,
+            "DSH_PERMISSION_MODE"
+          ]
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            573,
+            576,
+            "dsh-fs-sandbox"
+          ]
+        },
+        {
+          "links": [
+            [
+              "顺着 Shell 看",
+              "#shell"
+            ],
+            [
+              "顺着文件工具看",
+              "#files"
+            ],
+            [
+              "查看远端路径",
+              "#remote"
+            ]
+          ]
+        }
+      ],
+      "group": "第一部分 · 全景与策略"
+    },
+    {
+      "id": "policy",
+      "title": "生效权限从哪里来？",
+      "blocks": [
+        {
+          "p": "先确定读的是哪一层。走配置 schema 且没有提供 mode 时，SandboxPolicyService 的缺省值为 `read-only`。标准 base 装配显式传入 DSH_PERMISSION_MODE 的值，未设置时取 `workspace-write`，此时审批默认 ask。不能把库缺省值当成所有产品的初始状态。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            124,
+            132,
+            "default('read-only')"
+          ]
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            296,
+            313,
+            "approval: ask"
+          ]
+        },
+        {
+          "source": [
+            "packages/bundle/sdk-minimal/cordis.patch.yml",
+            73,
+            77,
+            "mode: danger-full-access"
+          ]
+        },
+        {
+          "h3": "为什么换了默认值，旧会话仍按旧模式运行？"
+        },
+        {
+          "p": "另一个装配 sdk-minimal 显式配置了 danger-full-access。回到挂载权限预设服务的 base，服务先根据已装配的 Shell 和审批设置推导默认预设，还可以由配置覆盖。新建 Agent 时，服务才把选中的预设写到会话。"
+        },
+        {
+          "source": [
+            "packages/interaction/permission-presets/src/index.ts",
+            233,
+            250,
+            "pinInitialPermission"
+          ]
+        },
+        {
+          "p": "没有预设、沙箱模式、审批记录且未被预填的新会话，会写入三项初始记录。已有历史的会话按已有状态补齐缺项，不会一律重置为今天的默认值。上游测试修改默认值后，分别检查新旧会话，断言两者可以不同。"
+        },
+        {
+          "source": [
+            "packages/interaction/permission-presets/src/index.ts",
+            513,
+            541,
+            "!seeded"
+          ]
+        },
+        {
+          "source": [
+            "packages/interaction/permission-presets/tests/permission-presets.spec.ts",
+            352,
+            381,
+            "current(first)"
+          ]
+        },
+        {
+          "h3": "沿优先级找到第一个有效值"
+        },
+        {
+          "flow": [
+            [
+              "本次指定",
+              "已获准的显式模式",
+              "approval"
+            ],
+            [
+              "父执行",
+              "按 parent token 查表",
+              "approval"
+            ],
+            [
+              "会话记录",
+              "最近的 sandbox/mode",
+              "policy"
+            ],
+            [
+              "部署默认",
+              "前三项都缺失才使用",
+              "map"
+            ]
+          ]
+        },
+        {
+          "p": "这是 resolve(request) 的通用顺序。Bash 工具的普通调用先把 session 和 parent 交给它，取得当前策略。若本次另获许可，工具复制策略，只替换 mode。工作区根和会话身份随原策略保留。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            225,
+            239,
+            "request.mode ?? parentMode"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            578,
+            597,
+            "approvedMode"
+          ]
+        },
+        {
+          "h3": "工作区与命令工作目录是两个字段"
+        },
+        {
+          "p": "例如会话在 /project，命令选择 /project/tests 为 workdir。子进程从 tests 目录开始运行，策略的 workspaceRoot 仍来自会话。解析器先查 workingDirectory 服务，再看会话头中的 cwd，最后回到配置根。没有会话的调用直接用配置根。此处保留绝对路径写法，由真正执行的一端认定物理路径。"
+        },
+        {
+          "code": "调用示意（字段节选）\nsession.cwd       /project\nargs.workdir      /project/tests\npolicy.mode       workspace-write\nworkspaceRoot     /project\nspec.workdir      /project/tests\nshell 相对目标    report.txt        → /project/tests/report.txt"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            245,
+            253,
+            "workingDirectory"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            153,
+            160,
+            "process.cwd()"
+          ]
+        },
+        {
+          "h3": "会话切换和临时目录授权各活多久？"
+        },
+        {
+          "table": [
+            [
+              "变化",
+              "保存位置",
+              "何时生效"
+            ],
+            [
+              "切换模式",
+              "setSandboxMode 追加 sandbox/mode 事件，投影读出最近值",
+              "下一次解析，模式可以随会话日志重建"
+            ],
+            [
+              "为会话增加可写目录",
+              "WeakMap 按 Session 对象分组，独立 Symbol 标识每次登记",
+              "后续 workspace-write 调用。撤销某次登记不会抹去其他登记"
+            ],
+            [
+              "已经开始的操作",
+              "调用携带的策略快照",
+              "改变会话配置不会追溯改写已启动进程的权限"
+            ]
+          ]
+        },
+        {
+          "p": "部署级额外根与当前会话登记先合并，再按原始写法去重并冻结。会话级目录登记只驻留在本次运行中。恢复或派生会话时需要重新注册。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/session-mode.ts",
+            31,
+            42,
+            "session.append"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            163,
+            171,
+            "sandbox/mode"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            255,
+            283,
+            "registerWritableRoot"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            35,
+            43,
+            "Object.freeze"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/tests/policy.spec.ts",
+            225,
+            244,
+            "detaches resolved policies"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/tests/policy.spec.ts",
+            431,
+            445,
+            "parentToken"
+          ]
+        }
+      ],
+      "group": "第一部分 · 全景与策略"
+    },
+    {
+      "id": "shell",
+      "title": "命令如何进入沙箱？",
+      "blocks": [
+        {
+          "p": "跟踪一个简化的 Linux 场景。假设工作区 /project 已存在，进程工作目录也在这里，目标是新建 report.txt，且选择了 bwrap。以下展示参数在各层的变化，未在宿主机执行这条命令。"
+        },
+        {
+          "code": "① 工具输入\n   command = \"printf 'ok' > report.txt\"\n\n② Bash 执行器提供的内部参数\n   [\"bash\", \"-c\", \"printf 'ok' > report.txt\"]\n\n③ 本地提供方返回的参数形状（省略部分固定开关）\n   [\"bwrap\", \"--ro-bind\", \"/\", \"/\", …,\n    \"--tmpfs\", \"/tmp\", \"--bind\", \"/project\", \"/project\",\n    \"--\", \"bash\", \"-c\", \"printf 'ok' > report.txt\"]"
+        },
+        {
+          "p": "重定向符号留在交给内层 Bash 的字符串里。交给子进程服务的首个参数是 bwrap。它先准备文件系统视图，随后由里面的 Bash 处理重定向。若切为只读，参数构造器不再添加工作区的可写挂载。"
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/src/index.ts",
+            89,
+            114,
+            "prepared.argv"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/src/index.ts",
+            187,
+            189,
+            "this.ctx.sandbox.confine"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            321,
+            340,
+            "runnerArgv"
+          ]
+        },
+        {
+          "source": [
+            "packages/util/bwrap/src/index.ts",
+            37,
+            44,
+            "--ro-bind"
+          ]
+        },
+        {
+          "h3": "从工具到 spawn"
+        },
+        {
+          "flow": [
+            [
+              "tool-bash",
+              "解析策略与 workdir",
+              "policy"
+            ],
+            [
+              "BashExecutor",
+              "按 mode 分流",
+              "shell"
+            ],
+            [
+              "confine",
+              "生成 argv 与诊断规则",
+              "posix"
+            ],
+            [
+              "subprocess",
+              "启动包装后的程序",
+              "diag"
+            ]
+          ]
+        },
+        {
+          "p": "以下跟踪 base 在 Linux 上的正常前台请求。命令不要求后台运行，且 jobs 服务可用、作业准入成功、允许超时转后台。界面在等待结果时，内部已经登记了一个附着作业。Windows 则由同类 PowerShell 执行器准备内部 argv。"
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            610,
+            628,
+            "ctx.shell.execute"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/pwsh-sandbox/src/index.ts",
+            187,
+            189,
+            "this.argv(spec)"
+          ]
+        },
+        {
+          "h3": "前台命令为什么还有作业 ID？"
+        },
+        {
+          "p": "base 装入本地 jobs 和 subprocess。tool-bash 按注入状态切换注册版本，未禁用时默认允许后台及超时转后台。若无法登记作业，则回到直接前台路径。两条路径都调用同一个 Shell 服务。"
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            108,
+            109,
+            "dsh-jobs-local"
+          ]
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            261,
+            262,
+            "dsh-subprocess-local"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            264,
+            269,
+            "promoteOnTimeout"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            646,
+            655,
+            "bashTool(jobCtx.jobs)"
+          ]
+        },
+        {
+          "trace": [
+            [
+              "tool-bash",
+              "startJob",
+              "附着作业获准后，前台调用等待 waitOnJob。",
+              [
+                "packages/shell/tool-bash/src/index.ts",
+                610,
+                620,
+                "waitOnJob"
+              ]
+            ],
+            [
+              "startJob",
+              "registry.start",
+              "登记运行回调。附着标记表示调用方仍在等结果。",
+              [
+                "packages/shell/tool-bash/src/index.ts",
+                366,
+                384,
+                "registry.start"
+              ]
+            ],
+            [
+              "JobRegistry",
+              "spec.run",
+              "准入成功，创建输出缓冲和作业句柄，再调用生产者回调。",
+              [
+                "packages/jobs/jobs-local/src/index.ts",
+                236,
+                250,
+                "spec.run(handle)"
+              ]
+            ],
+            [
+              "processJob",
+              "ctx.shell.execute",
+              "回调把取消信号连同执行规格交给 Shell。",
+              [
+                "packages/shell/tool-bash/src/index.ts",
+                375,
+                384,
+                "ctx.shell.execute"
+              ]
+            ],
+            [
+              "executeArgv",
+              "ctx.subprocess.spawn",
+              "准备完成且未在准备阶段超时，传给子进程服务的是沙箱包装后的参数。",
+              [
+                "packages/shell/bash-local/src/index.ts",
+                259,
+                265,
+                "this.ctx.subprocess.spawn"
+              ]
+            ]
+          ]
+        },
+        {
+          "h3": "bwrap 一定是系统启动的第一个程序吗？"
+        },
+        {
+          "p": "不一定。文件系统约束与进程树管理分工不同。子进程服务另选启动方式。常规分支取 argv 的首项作为程序。若选中 Linux scope，外面还可能包一层 systemd-run。此时内层的 bwrap 参数仍在，不能从进程树第一层的名字推断文件策略。"
+        },
+        {
+          "source": [
+            "packages/subprocess/subprocess-local/src/index.ts",
+            210,
+            225,
+            "selectContainmentMode"
+          ]
+        },
+        {
+          "source": [
+            "packages/subprocess/subprocess-local/src/spawn.ts",
+            462,
+            478,
+            "internals.spawn"
+          ]
+        },
+        {
+          "source": [
+            "packages/subprocess/subprocess-local/src/linux-scope.ts",
+            690,
+            703,
+            "systemd-run"
+          ]
+        },
+        {
+          "p": "受限模式下，提供方还返回完整性、文件拒绝特征和运行器故障规则。执行器把这些信息关联到具体进程，防止并发命令在结算时混用诊断规则。danger-full-access 是单独的明确分支，直接走普通执行器。受限分支在准备失败时不会自动改走这条路。"
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/src/index.ts",
+            158,
+            175,
+            "processFacts.delete"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/index.ts",
+            153,
+            165,
+            "SANDBOX_UNAVAILABLE"
+          ]
+        },
+        {
+          "h3": "如果准备沙箱本身超时呢？"
+        },
+        {
+          "p": "采用 kill 超时策略时，计时在准备 argv 前就开始。准备和取消信号竞争，如果先发生超时，preparationTimedOut 会阻止 spawn。已耗时间不会在启动程序时清零。后台 onExpiry=none 使用另一套生命周期。"
+        },
+        {
+          "source": [
+            "packages/shell/bash-local/src/index.ts",
+            218,
+            232,
+            "deadline("
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/bash-local/src/index.ts",
+            240,
+            265,
+            "if (!preparationTimedOut)"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/tests/foreground-timeout.spec.ts",
+            98,
+            113,
+            "remaining deadline"
+          ]
+        },
+        {
+          "h3": "作业路径的超时分成三种结果"
+        },
+        {
+          "table": [
+            [
+              "等待结束时的状态",
+              "处理动作",
+              "调用方观察"
+            ],
+            [
+              "仍在准备，无进程句柄",
+              "停止准备",
+              "foreground，timedOut=true，exitCode=null"
+            ],
+            [
+              "已有进程且仍在运行或停止中",
+              "detach 作业并读取截至此刻的输出",
+              "promoted，带 jobId，后续可接着读取"
+            ],
+            [
+              "作业已结束，已有句柄",
+              "移除附着记录，读取 process.result()",
+              "普通前台结果或原始执行错误"
+            ]
+          ]
+        },
+        {
+          "p": "如果根本没有发布句柄就启动失败，另行传播启动错误。以下上游测试用替身模拟了准备阶段超时，这里未执行该测试。"
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            427,
+            443,
+            "timed out during preparation"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            445,
+            459,
+            "registry.detach"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            461,
+            475,
+            "process.result()"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/tests/background.spec.ts",
+            423,
+            436,
+            "preparation timeout"
+          ]
+        }
+      ],
+      "group": "第二部分 · 执行与写入"
+    },
+    {
+      "id": "posix",
+      "title": "Linux 与 macOS 如何执行？",
+      "blocks": [
+        {
+          "p": "本地提供方按平台查找候选后端。Linux 有两项，先用只读配置尝试运行 bwrap，探测失败才检查 Landlock。macOS 与 Windows 各只有一项，直接选中，实际启动仍可能失败。这里讨论内置选择链，未设置自定义 runnerCommand。"
+        },
+        {
+          "graph": [
+            [
+              [
+                [
+                  "a",
+                  "Linux",
+                  "posix"
+                ],
+                [
+                  "b",
+                  "macOS",
+                  "posix"
+                ],
+                [
+                  "c",
+                  "Windows",
+                  "windows"
+                ]
+              ],
+              [
+                [
+                  "d",
+                  "先探测 bwrap",
+                  "posix"
+                ],
+                [
+                  "e",
+                  "Seatbelt",
+                  "posix"
+                ],
+                [
+                  "f",
+                  "受限令牌",
+                  "windows"
+                ]
+              ],
+              [
+                [
+                  "g",
+                  "失败查 Landlock",
+                  "posix"
+                ],
+                [
+                  "h",
+                  "full",
+                  "map"
+                ],
+                [
+                  "i",
+                  "partial",
+                  "windows"
+                ]
+              ]
+            ],
+            [
+              [
+                "a",
+                "d"
+              ],
+              [
+                "b",
+                "e"
+              ],
+              [
+                "c",
+                "f"
+              ],
+              [
+                "d",
+                "g"
+              ],
+              [
+                "d",
+                "h"
+              ],
+              [
+                "e",
+                "h"
+              ],
+              [
+                "f",
+                "i"
+              ]
+            ]
+          ]
+        },
+        {
+          "p": "图中 bwrap 指向 full 表示探测通过。Landlock 的完整性取决于探测结果。selectRunner 缓存选择，连 unavailable 也会缓存。已选运行器后来启动失败会被归类上报，不会把业务命令再交给下一个候选重复执行。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            164,
+            171,
+            "PLATFORM_CHAINS"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            531,
+            548,
+            "chainVerdict"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            559,
+            567,
+            "probeLandlock"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            72,
+            79,
+            "spawnSync"
+          ]
+        },
+        {
+          "h3": "同样是 workspace-write，临时文件的去向不同"
+        },
+        {
+          "table": [
+            [
+              "后端",
+              "实现手段",
+              "工作区之外的临时区"
+            ],
+            [
+              "Linux · bwrap",
+              "根目录只读挂载，准备 /dev、PID 空间和 /proc，再把授权目录逐个重新绑定为可写",
+              "给 /tmp 挂临时文件系统。工作区与额外目录随后再绑定"
+            ],
+            [
+              "Linux · Landlock",
+              "向 launcher 声明 / 可读、/dev/null 可写，工作区模式再追加授权根",
+              "将主机 /tmp 列入可写清单。旧内核 ABI 可能返回 partial"
+            ],
+            [
+              "macOS · Seatbelt",
+              "构造 SBPL，默认允许，统一拒绝文件写，再放行 /dev/null 和可写子树",
+              "共享 writableRoots，含 /tmp 和系统返回的用户临时目录"
+            ]
+          ]
+        },
+        {
+          "p": "因此，不宜让不同执行器依赖同一个 /tmp 文件来交换结果。若产物需要跨工具继续读取，优先选各执行器都认可的工作区文件，并检查实际写入结果。这是从实现推导的工程建议。"
+        },
+        {
+          "source": [
+            "packages/util/bwrap/src/index.ts",
+            37,
+            56,
+            "--tmpfs"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/profiles.ts",
+            17,
+            23,
+            "landlockGrantArgs"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/profiles.ts",
+            40,
+            47,
+            "deny file-write"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/roots.ts",
+            95,
+            98,
+            "canonicalPath(tmpdir())"
+          ]
+        },
+        {
+          "aside": "full 的含义只覆盖该后端承诺的文件效果。即使 bwrap 本身还配置了 PID 空间，也不能从同一 mode 推断所有平台都具有相同的进程或网络隔离。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/tests/local.spec.ts",
+            190,
+            218,
+            "linux falls back"
+          ]
+        },
+        {
+          "links": [
+            [
+              "Windows 实现",
+              "#windows"
+            ],
+            [
+              "Landlock 误判复盘",
+              "#diag"
+            ]
+          ]
+        }
+      ],
+      "group": "第二部分 · 执行与写入"
+    },
+    {
+      "id": "windows",
+      "title": "Windows 的两份写权限",
+      "blocks": [
+        {
+          "p": "回到开头的问题。在 Windows 的进程路径上，workspace-write 使用受限令牌和目录访问控制。工作区与私有临时目录分别有自己的安全标识符（SID）。内置文件工具使用的额外授权清单不会自动转化为进程令牌里的写权限。"
+        },
+        {
+          "h3": "一次受管会话如何准备权限"
+        },
+        {
+          "flow": [
+            [
+              "准备目录",
+              "先核对工作区与临时根",
+              "windows"
+            ],
+            [
+              "分配 SID",
+              "工作区和临时区分开",
+              "windows"
+            ],
+            [
+              "构造令牌",
+              "按本次模式加入权限",
+              "windows"
+            ],
+            [
+              "启动子进程",
+              "传入受限令牌",
+              "windows"
+            ]
+          ]
+        },
+        {
+          "p": "正常的受管写入由本地提供方先核验临时根。若它位于工作区内，私有临时目录可能继承工作区授权，因此在修改 ACL 之前就以 SANDBOX_INVALID_TEMP_ROOT 终止。缺少 Session 时，临时目录改由运行器按调用管理。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            382,
+            401,
+            "windowsAclRunnerArgv"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            411,
+            426,
+            "SANDBOX_INVALID_TEMP_ROOT"
+          ]
+        },
+        {
+          "table": [
+            [
+              "资源",
+              "缓存对应的身份",
+              "清理行为"
+            ],
+            [
+              "工作区写入",
+              "规范化后的 workspaceRoot",
+              "ACL 的常驻条目留作下次复用，释放本次管理对象"
+            ],
+            [
+              "私有临时区",
+              "sessionId 与 workspaceRoot 的组合",
+              "首次分配随机目录，复用同一组合。提供方释放时尝试撤销授权和移除目录"
+            ],
+            [
+              "只读调用",
+              "不把工作区或临时写 SID 加入限制列表",
+              "不会为了只读调用新建以上写授权"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            427,
+            464,
+            "this.tempCapabilities.get"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-windows-acl/src/grant.ts",
+            14,
+            24,
+            "STANDING"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            493,
+            514,
+            "revokeAclGrants"
+          ]
+        },
+        {
+          "h3": "令牌如何让目录授权起作用？"
+        },
+        {
+          "p": "ACL 是目录上的访问控制清单。进程持有的令牌也参与系统检查。这里用 CreateRestrictedToken，组合 DISABLE_MAX_PRIVILEGE 和 WRITE_RESTRICTED。只读分支保留登录与 Everyone 身份，工作区写入分支另加写 SID。随后把令牌完整性降低到 Low，并处理子进程管道需要的默认访问控制。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-windows-acl/src/token.ts",
+            224,
+            242,
+            "WRITE_RESTRICTED"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-windows-acl/src/index.ts",
+            241,
+            255,
+            "restrictTokenIntegrity"
+          ]
+        },
+        {
+          "p": "运行器先初始化 AclSandbox，需要私有临时目录时设置 TMP 和 TEMP，再用继承标准流的方式启动子进程并等待退出。上游固定把该后端标为 partial，文档列出的限制包括硬链接别名、读取范围与特定 ACL 的兼容边界。不要把“没有显式写授权”当成对所有 Windows 路径的绝对保证。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-windows-acl/src/runner.ts",
+            125,
+            153,
+            "sandbox.spawn"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            182,
+            193,
+            "'windows-acl': 'partial'"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/tests/acl-grants.spec.ts",
+            121,
+            144,
+            "--temp-write-sid"
+          ]
+        },
+        {
+          "warn": "本章依据实现和上游测试代码。此次没有修改本机 ACL，没有启动受限令牌进程，也没有验证 Windows 原生隔离。"
+        },
+        {
+          "links": [
+            [
+              "对照内置文件写入",
+              "#files"
+            ],
+            [
+              "再试额外目录",
+              "#try"
+            ]
+          ]
+        }
+      ],
+      "group": "第二部分 · 执行与写入"
+    },
+    {
+      "id": "files",
+      "title": "文件工具为什么再查一次？",
+      "blocks": [
+        {
+          "p": "write 工具拿到用户路径后先解析策略和文件目标，收集创建或替换意图，再把目标、内容、意图和策略传给 writeText。这里不需要先启动一个 Shell。到真正写入前，SandboxedFileSystem 还会调用 checkedTarget。"
+        },
+        {
+          "source": [
+            "packages/fs/tool-fs/src/write.ts",
+            111,
+            131,
+            "files.fs.writeText"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/tool-fs/src/sandbox.ts",
+            71,
+            78,
+            "standingPolicy"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/index.ts",
+            60,
+            68,
+            "this.checkedTarget"
+          ]
+        },
+        {
+          "h3": "按模式选择写入分支"
+        },
+        {
+          "table": [
+            [
+              "模式",
+              "checkedTarget 的动作",
+              "传给底层的对象"
+            ],
+            [
+              "read-only",
+              "直接抛出 FS_SANDBOX_DENIED",
+              "不调用底层写入"
+            ],
+            [
+              "workspace-write",
+              "重新解析 displayPath，用新的 targetKey 遍历可写根",
+              "只传通过检查的 fresh 对象"
+            ],
+            [
+              "danger-full-access",
+              "该层直接返回输入",
+              "使用原目标，仍可能遇到操作系统或文件版本错误"
+            ]
+          ]
+        },
+        {
+          "p": "重新解析的原因在于，两次操作间路径指向可能变化。这里既检查新的结果，也把这个新对象交给底层。这样能缩短检查与使用之间的时间窗口，源码没有承诺原子地消除所有路径竞争。移动文件时，源和目的都要经过检查。"
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/index.ts",
+            137,
+            155,
+            "checkedDestination"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/index.ts",
+            157,
+            172,
+            "return fresh"
+          ]
+        },
+        {
+          "h3": "字符串前缀为什么不够？"
+        },
+        {
+          "code": "假设根目录已规范化为 /project\n/project                 根本身                         ✓\n/project/report.txt      以 /project/ 开头              ✓\n/project-old/report.txt  字符相似，但没有目录分隔边界    ×\n/exports/report.txt      与根不同，在额外根内才可写      需另查"
+        },
+        {
+          "p": "上例假定没有路径别名和临时根重叠。isPathUnder 先比较相等或带目录分隔符的前缀，默认在 Windows 上忽略大小写。若快速判断不能确认，再检查现存祖先的设备号和文件编号是否与根相同。文件尚不存在时仍能检查已有的父目录。"
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/containment.ts",
+            20,
+            30,
+            "comparableRoot"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/containment.ts",
+            41,
+            43,
+            "left.dev"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/src/containment.ts",
+            58,
+            76,
+            "sameIdentity"
+          ]
+        },
+        {
+          "p": "额外根与工作区的处理不同。额外根须存在、是目录，且拼写与物理位置相符。工作区的 canonicalPath 若无法取得真实路径，则保留原写法。适用的后端再决定准备是否成功。工作区写入的内置文件路径还包括平台临时根。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/roots.ts",
+            28,
+            42,
+            "statSync"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/roots.ts",
+            54,
+            65,
+            "realpathSync.native"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/roots.ts",
+            79,
+            83,
+            "additionalRoot"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/roots.ts",
+            95,
+            98,
+            "writableRoots"
+          ]
+        },
+        {
+          "aside": "上游回归场景给会话 A 登记一个额外目录。A 可以写，B 仍然被拒绝。A 切到只读后也被拒绝。这能同时检查会话隔离和策略优先级。"
+        },
+        {
+          "source": [
+            "packages/fs/fs-sandbox/tests/fs-sandbox.spec.ts",
+            109,
+            131,
+            "registerWritableRoot"
+          ]
+        },
+        {
+          "h3": "有权写就一定能覆盖旧文件吗？"
+        },
+        {
+          "p": "路径检查只回答“允许写到哪里”。是否允许覆盖旧数据由另一层的 `fs/write-intent` 决定。base 默认禁用 fs-observation-policy。没有其他裁决时，意图为 undefined。启用此插件后，读过旧版本的调用者才拿到按版本替换的条件，未观察到旧版本时只允许创建。"
+        },
+        {
+          "source": [
+            "packages/bundle/base/cordis.patch.yml",
+            329,
+            334,
+            "disabled: true"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-observation-policy/src/index.ts",
+            65,
+            71,
+            "replaceIfVersion"
+          ]
+        },
+        {
+          "h3": "从可写目标追到发布点"
+        },
+        {
+          "trace": [
+            [
+              "LocalFileSystem",
+              "withLock",
+              "当前实例以 targetKey 为键串行处理写入，不代表其他进程也取得同一把锁。",
+              [
+                "packages/fs/fs-local/src/index.ts",
+                186,
+                188,
+                "this.withLock"
+              ]
+            ],
+            [
+              "writeText",
+              "run",
+              "将内容和 expected 一起放入 op=write 请求。",
+              [
+                "packages/util/file-operations/src/index.ts",
+                927,
+                931,
+                "op: 'write'"
+              ]
+            ],
+            [
+              "localFileOperation",
+              "fileOperation",
+              "本地适配器调用共享操作实现，连同宿主参数一起传入。",
+              [
+                "packages/fs/fs-local/src/fsio.ts",
+                56,
+                70,
+                "await fileOperation"
+              ]
+            ],
+            [
+              "fileOperation",
+              "writeTarget → publish",
+              "确认目标类型和版本后提交，再取发布后的版本。",
+              [
+                "packages/util/file-operations/src/index.ts",
+                733,
+                743,
+                "versionAfter(path)"
+              ]
+            ],
+            [
+              "publish",
+              "link / replace / rename",
+              "只创建时用链接发布，普通替换通常走 rename。Windows 已有目标可调专用 replaceFile。",
+              [
+                "packages/util/file-operations/src/index.ts",
+                501,
+                522,
+                "hooks.linkFile"
+              ]
+            ],
+            [
+              "mutationResult",
+              "fs/observed",
+              "工具发出观察事件，返回结果中包含路径并移除内部 version。",
+              [
+                "packages/fs/tool-fs/src/mutation-result.ts",
+                17,
+                23,
+                "ctx.emit('fs/observed'"
+              ]
+            ]
+          ]
+        },
+        {
+          "p": "本地适配器在构造时注入。发布前，内容被写入暂存文件并同步、关闭，然后再次检查是否取消。已经提交后清理暂存目录失败，并不会把本次写入改报成失败。"
+        },
+        {
+          "source": [
+            "packages/fs/fs-local/src/index.ts",
+            107,
+            110,
+            "localFileOperation"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/fs-local/src/index.ts",
+            119,
+            134,
+            "this.locks.get"
+          ]
+        },
+        {
+          "source": [
+            "packages/util/file-operations/src/index.ts",
+            475,
+            500,
+            "handle.sync()"
+          ]
+        },
+        {
+          "table": [
+            [
+              "观察值",
+              "发生在哪一层"
+            ],
+            [
+              "FS_SANDBOX_DENIED",
+              "目标路径未获写权限"
+            ],
+            [
+              "FS_NOT_OBSERVED",
+              "仅创建请求遇到已有文件"
+            ],
+            [
+              "FS_STALE_VERSION",
+              "按旧版本替换时，目标消失或版本不符"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "packages/util/file-operations/src/index.ts",
+            286,
+            296,
+            "writeTarget"
+          ]
+        },
+        {
+          "warn": "上游用例在暂存后插入竞争者，断言仅创建分支不能覆盖它。这个断言不能证明跨进程事务、多个文件的整体回滚或断电持久性。本次未运行该竞态测试。"
+        },
+        {
+          "source": [
+            "packages/fs/fs-local/tests/filesystem.spec.ts",
+            519,
+            527,
+            "inspectTemp"
+          ]
+        },
+        {
+          "links": [
+            [
+              "查看本次路径断言",
+              "#tests"
+            ],
+            [
+              "查看审批流程",
+              "#approval"
+            ]
+          ]
+        }
+      ],
+      "group": "第二部分 · 执行与写入"
+    },
+    {
+      "id": "approval",
+      "title": "只允许这一次，如何实现？",
+      "blocks": [
+        {
+          "p": "假设会话处于 read-only，任务确实需要在工作区生成报告。若工具请求 workspace-write，执行前必须按这次调用的有效模式判断是否扩大权限，并交给审批服务决定。单纯遇到拒绝不会自动改变模式。"
+        },
+        {
+          "flow": [
+            [
+              "核对参数",
+              "目标与理由成对出现",
+              "approval"
+            ],
+            [
+              "比较范围",
+              "按当前有效模式判断",
+              "policy"
+            ],
+            [
+              "等待决定",
+              "应用审批服务的返回值",
+              "approval"
+            ],
+            [
+              "复制策略",
+              "本次覆盖 mode",
+              "shell"
+            ]
+          ]
+        },
+        {
+          "p": "共享校验器拒绝缺失配对字段或空白理由。approveEscalation 对已覆盖的目标直接保留当前模式。请求更宽时按 WIDER_MODES 校验，再提交带工具名、调用 ID、理由等信息的审批请求。缺少审批服务或可路由的 Agent 会报不可用。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/escalation.ts",
+            53,
+            66,
+            "WIDER_MODES"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/escalation.ts",
+            78,
+            88,
+            "justification.trim"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/escalation.ts",
+            255,
+            278,
+            "approval.approver"
+          ]
+        },
+        {
+          "table": [
+            [
+              "结果",
+              "发生了什么",
+              "调用方如何处理"
+            ],
+            [
+              "allowed-once",
+              "返回获批模式",
+              "组装本次策略，保留原根"
+            ],
+            [
+              "rejected",
+              "SANDBOX_ESCALATION_REJECTED",
+              "停止该请求并说明原因"
+            ],
+            [
+              "cancelled",
+              "未中止时返回 SANDBOX_ESCALATION_CANCELLED",
+              "若上游调用已中止，优先传播中止"
+            ],
+            [
+              "unavailable",
+              "SANDBOX_ESCALATION_UNAVAILABLE",
+              "没有可用审批渠道，不扩大权限"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/escalation.ts",
+            281,
+            310,
+            "allowed-once"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            580,
+            589,
+            "mode: approvedMode"
+          ]
+        },
+        {
+          "h3": "审批策略 never 会自动同意吗？"
+        },
+        {
+          "p": "不会。是否已获文件权限与是否允许请求审批是两件事。只有需要更宽权限时，才会进入这里的审批路径。请求必须处在打开的 turn 中，服务先写 approval/asked，取得结果后按同一个 ID 写 approval/decided。"
+        },
+        {
+          "source": [
+            "packages/interaction/user-approval/src/index.ts",
+            243,
+            261,
+            "approval/asked"
+          ]
+        },
+        {
+          "p": "未取消的请求在 never 策略下直接被拒绝。ask 分支派发 approval/request，若无人应答，缺省结果是 unavailable。前述函数验证模拟了回复，并没有驱动这套界面。"
+        },
+        {
+          "source": [
+            "packages/interaction/user-approval/src/index.ts",
+            294,
+            316,
+            "this.effectivePolicy(session)"
+          ]
+        },
+        {
+          "h3": "为什么内层工具也能拿到临时模式？"
+        },
+        {
+          "p": "程序化工具调用（PTC）是一个例子。外层把执行 token 与临时模式登记在服务里，内层解析时传入 parent.token。结束时等待已派发调用收尾，再在 finally 释放登记。普通会话模式另由 sandbox/mode 事件维护。释放临时模式不会改写会话日志。"
+        },
+        {
+          "source": [
+            "packages/core/tool-registry-ptc/src/ptc.ts",
+            782,
+            791,
+            "registerExecutionMode"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/index.ts",
+            275,
+            280,
+            "exec.parent.token"
+          ]
+        },
+        {
+          "source": [
+            "packages/core/tool-registry-ptc/src/ptc.ts",
+            874,
+            883,
+            "releaseExecutionMode"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-policy/src/index.ts",
+            205,
+            208,
+            "executionModeOverrides.delete"
+          ]
+        },
+        {
+          "links": [
+            [
+              "上游审批分支",
+              "#tests"
+            ],
+            [
+              "查看结果如何传回 Agent",
+              "#diag"
+            ]
+          ]
+        }
+      ],
+      "group": "第三部分 · 审批与诊断"
+    },
+    {
+      "id": "diag",
+      "title": "没搜到，为什么曾被报成故障？",
+      "blocks": [
+        {
+          "p": "上游复盘 0004 记录了一个真实案例。旧版内核下的 Landlock 启动器会输出一条部分执行通知，命令仍可继续。ripgrep 在没有匹配项时返回 1。旧逻辑把前者的前缀和后者的退出码拼在一起，曾误报 SANDBOX_UNAVAILABLE。"
+        },
+        {
+          "source": [
+            "docs/postmortem/0004-landlock-partial-notice-misclassified-child-failures.zh.md",
+            7,
+            17,
+            "ripgrep"
+          ]
+        },
+        {
+          "h3": "重放四组诊断输入"
+        },
+        {
+          "p": "以下输入由本次复核脚本构造，分类函数来自上游源码。选择场景查看脚本记录的结果。未启动 Landlock 或 ripgrep。第一组以退出码 1 模拟无匹配，分类器本身并不知道搜索语义。"
+        },
+        {
+          "panel": [
+            {
+              "切换复核输入": [
+                "搜索无匹配",
+                "权限拒绝",
+                "启动器故障",
+                "仅通知与 125"
+              ]
+            },
+            [
+              [
+                [
+                  "exitCode = 1",
+                  "保留命令自己的退出状态",
+                  "stderr\nlandlock-run: partial enforcement (older Landlock ABI)"
+                ]
+              ],
+              [
+                [
+                  "exitCode = 1",
+                  "匹配文件拒绝特征",
+                  "stderr\nlandlock-run: partial enforcement (older Landlock ABI)\nreport.txt: Permission denied"
+                ]
+              ],
+              [
+                [
+                  "exitCode = 125",
+                  "判为运行器故障",
+                  "stderr\nlandlock-run: partial enforcement (older Landlock ABI)\nlandlock-run: ruleset creation failed"
+                ]
+              ],
+              [
+                [
+                  "exitCode = 125",
+                  "保留命令自己的退出状态",
+                  "stderr\nlandlock-run: partial enforcement (older Landlock ABI)"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "table": [
+            [
+              "输入",
+              "运行器故障证据",
+              "应如何处理"
+            ],
+            [
+              "退出 1 ＋普通通知",
+              "没有",
+              "保留普通退出码，结合业务解释"
+            ],
+            [
+              "退出 1 ＋通知和拒绝特征",
+              "没有",
+              "设置 denied=true，保留原始 stderr"
+            ],
+            [
+              "退出 125 ＋通知和致命行",
+              "有",
+              "优先报告 SANDBOX_UNAVAILABLE，携带匹配的致命行"
+            ],
+            [
+              "退出 125 ＋仅通知",
+              "没有",
+              "不能只凭 125 认定运行器失败"
+            ]
+          ]
+        },
+        {
+          "h3": "当前版本按什么顺序判断？"
+        },
+        {
+          "p": "第一步，先排除成功退出和信号终止，再检查规则指定的退出码。第二步，按行剔除整行匹配的普通通知，再在剩余行中匹配非空致命片段。第三步，若没有运行器故障，再检查该后端特有的拒绝特征。匹配不区分大小写，仅用于判别，不会重写原有日志。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/src/index.ts",
+            229,
+            238,
+            "informationalLines"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/diagnostics.ts",
+            65,
+            87,
+            "classifyRunnerFailure"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/diagnostics.ts",
+            96,
+            100,
+            "matchesSignature"
+          ]
+        },
+        {
+          "p": "若进程根本未成功启动，另走 isRunnerSpawnFailure。它先检查工作目录能否进入，再结合 ENOENT 或 EACCES、系统调用和可执行文件名归因，避免把错误的工作目录误报成运行器缺失。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/diagnostics.ts",
+            33,
+            47,
+            "isUsableWorkdir"
+          ]
+        },
+        {
+          "h3": "模型最终收到什么？"
+        },
+        {
+          "p": "Bash 前台路径会把已识别的运行器故障抛成结构化异常。命令执行后符合文件拒绝特征则带回 sandbox.denied，渲染器补上拒绝标记。后台在进程完成前写入 runnerFailed 等事实。内置文件工具捕获 FS_SANDBOX_DENIED 后仍保留错误码。"
+        },
+        {
+          "code": "工作区只读时的拒绝标记示例\n[sandbox: file access denied under read-only mode]\n\n调用方仍应分别查看 exitCode、signal、timedOut 与 sandbox 字段。"
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/src/index.ts",
+            115,
+            131,
+            "classifyRunnerFailure"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/render.ts",
+            44,
+            54,
+            "sandboxDenialMarker"
+          ]
+        },
+        {
+          "source": [
+            "packages/fs/tool-fs/src/sandbox.ts",
+            141,
+            147,
+            "FS_SANDBOX_DENIED"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/bash-sandbox/tests/partial-landlock.spec.ts",
+            239,
+            254,
+            "Permission denied"
+          ]
+        },
+        {
+          "warn": "stderr 匹配属于诊断线索。命令本身、普通系统权限或本地化错误文本也会影响判断。不要用 denied=false 证明写入成功，更不要用它做授权决定。"
+        }
+      ],
+      "group": "第三部分 · 审批与诊断"
+    },
+    {
+      "id": "remote",
+      "title": "远端执行时，根目录在哪里？",
+      "blocks": [
+        {
+          "p": "代码里有两条名字相近的远端路径。先确认调用是发给某个绑定的执行主机，还是由 SSH 提供方接管当前的进程执行环境。它们在边界上传递的字段不同。"
+        },
+        {
+          "h3": "执行主机 · Exec Host"
+        },
+        {
+          "p": "tool-bash 的执行主机分支调用 remoteSandboxPolicy，保留 mode，把根替换成目标机的调用目录，缺省时才查询目标机的默认目录。它不把本地会话 ID 与额外授权目录带过去，因为远端同名目录可能代表完全不同的资源。"
+        },
+        {
+          "code": "本机输入（示意）\n{ mode: 'workspace-write', workspaceRoot: '/project',\n  additionalWritableRoots: ['/exports'], sessionId: 'A' }\n\n指定目标目录 /srv/project 后\n{ mode: 'workspace-write', workspaceRoot: '/srv/project' }"
+        },
+        {
+          "p": "没有挂载策略时不发策略。如果本来就是完全访问且未指定目录，同样不查询目标默认目录。脚本验证了显式目录、只读默认目录和无策略三个分支。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/src/remote-policy.ts",
+            31,
+            40,
+            "remoteSandboxPolicy"
+          ]
+        },
+        {
+          "source": [
+            "packages/shell/tool-bash/src/exec-host.ts",
+            264,
+            278,
+            "remoteSandboxPolicy"
+          ]
+        },
+        {
+          "h3": "SSH 提供方 · SshSandboxProvider"
+        },
+        {
+          "p": "这个提供方把 argv 和已经得到的 policy 放进 SSH 请求，由远端返回包装后的参数、完整性、拒绝特征和故障规则。响应需通过结构校验。调用中止时优先传播取消，其他错误转换成 SandboxUnavailableError。不能把前述 Exec Host 的字段裁剪直接套在这里。"
+        },
+        {
+          "source": [
+            "packages/ssh/sandbox-ssh/src/index.ts",
+            7,
+            22,
+            "ssh.request('sandbox'"
+          ]
+        },
+        {
+          "source": [
+            "packages/ssh/sandbox-ssh/src/index.ts",
+            23,
+            34,
+            "SandboxUnavailableError"
+          ]
+        },
+        {
+          "links": [
+            [
+              "查看远端输入断言",
+              "#tests"
+            ],
+            [
+              "回到策略来源",
+              "#policy"
+            ]
+          ]
+        }
+      ],
+      "group": "第三部分 · 审批与诊断"
+    },
+    {
+      "id": "tests",
+      "title": "实测清单与验证边界",
+      "blocks": [
+        {
+          "p": "上游仓库 deepseek-ai/deepseek-harness，master 快照，提交时间 2026-12-23 21:11（UTC+8）。根包版本 0.4.0-alpha.1。所有源码定位都锁定到下面的完整提交，点击源码条目可在本页查看选段，也可打开 GitHub。"
+        },
+        {
+          "code": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4"
+        },
+        {
+          "links": [
+            [
+              "查看固定提交",
+              "https://github.com/deepseek-ai/deepseek-harness/commit/e018ed8b99eca2bef24dcd5299146e4e9ab002c4"
+            ],
+            [
+              "官方沙箱说明",
+              "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/docs/subsystems/sandbox.zh.md"
+            ],
+            [
+              "安全声明",
+              "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/SAFETY.zh.md"
+            ],
+            [
+              "事故复盘 0004",
+              "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/docs/postmortem/0004-landlock-partial-notice-misclassified-child-failures.zh.md"
+            ]
+          ]
+        },
+        {
+          "h3": "本次运行的 31 项函数检查"
+        },
+        {
+          "p": "验证环境为 Windows、Node.js v24.22.0。直接加载该提交的 TypeScript 文件。用 Node 模块解析钩子把四个包名定向到实际导出模块，审批回复、退出码、stderr 和主机目录回调使用构造输入。路径测试使用本地检出的真实目录。没有安装项目依赖或运行项目安装脚本。"
+        },
+        {
+          "verified": "本次复核脚本共 31 项断言通过。下方按类别查看各项输入与预期。"
+        },
+        {
+          "table": [
+            [
+              "检查类别",
+              "通过数量",
+              "实测层次"
+            ],
+            [
+              "目录与参数",
+              "6 / 6",
+              "可写根集合、无效授权与 bwrap 参数生成"
+            ],
+            [
+              "路径包含",
+              "4 / 4",
+              "根、新文件、相近前缀和不同目录"
+            ],
+            [
+              "审批逻辑",
+              "6 / 6",
+              "空理由、缺审批、拒绝、取消、批准和同级请求"
+            ],
+            [
+              "故障与拒绝",
+              "12 / 12",
+              "8 个函数用例和 4 个组合判断"
+            ],
+            [
+              "执行主机",
+              "3 / 3",
+              "目录映射和本地字段裁剪"
+            ]
+          ]
+        },
+        {
+          "panel": [
+            {
+              "查看测试分组": [
+                "目录与参数",
+                "路径判断",
+                "审批分支",
+                "故障判断",
+                "执行主机"
+              ]
+            },
+            [
+              [
+                [
+                  "函数级检查",
+                  "目录与参数",
+                  "✓ 只读模式无可写根\n✓ 物理根去重并保序\n✓ 额外根指向文件时拒绝\n✓ 额外根缺失时拒绝\n✓ 只读 bwrap 参数不含可写绑定\n✓ 工作区 bwrap 先临时挂载再依次绑定两个根"
+                ]
+              ],
+              [
+                [
+                  "函数级检查",
+                  "路径判断",
+                  "✓ 根目录本身被包含\n✓ 根内尚不存在的文件被包含\n✓ 同名前缀的相邻目录不被包含\n✓ 不同目录不被包含"
+                ]
+              ],
+              [
+                [
+                  "函数级检查",
+                  "审批分支",
+                  "✓ 空白理由被拒绝\n✓ 没有审批服务时拒绝扩大权限\n✓ 明确拒绝保留拒绝码\n✓ 取消且调用未中止时返回取消码\n✓ 模拟批准一次只返回请求模式\n✓ 同级请求保留原模式"
+                ]
+              ],
+              [
+                [
+                  "函数级检查",
+                  "故障判断",
+                  "✓ 只有部分执行通知不能判定 runner 故障\n✓ 通知之后的致命行决定故障详情\n✓ 退出码不匹配时不归为 runner 故障\n✓ 非零退出加只读诊断符合 bwrap 拒绝特征\n✓ 成功退出不标拒绝\n✓ 信号退出不标拒绝\n✓ 可用工作目录加明确的启动错误\n✓ 无效工作目录时不归因于 runner\n✓ 搜索无匹配 · 组合判断\n✓ 权限拒绝 · 组合判断\n✓ 启动器故障 · 组合判断\n✓ 仅通知与 125 · 组合判断"
+                ]
+              ],
+              [
+                [
+                  "函数级检查",
+                  "执行主机",
+                  "✓ 显式目标目录取代本地根，省略本地授权和会话\n✓ 未指明目录时使用目标默认目录\n✓ 没有策略时不查询目标默认目录"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "warn": "这 31 项是本报告自写的函数级检查。当前 Node 版本低于仓库整包要求的 24.22.3 门槛。未运行完整 DSH、上游 Vitest 套件、原生操作系统沙箱或真正的 SSH 连接。通过这些用例不代表系统级隔离已验证。"
+        },
+        {
+          "source": [
+            "package.json",
+            1,
+            10,
+            "engines"
+          ]
+        },
+        {
+          "h3": "怎样复核"
+        },
+        {
+          "p": "解压 ZIP，在受信任、已检出上述提交的仓库根目录下运行下方命令。将路径替换为解压位置。结果以 JSON 输出，首个未通过的断言会中止脚本。ZIP 也保存了本次运行的 results.json。"
+        },
+        {
+          "code": "git rev-parse HEAD\nnode \"<解压目录>/verify.mjs\""
+        },
+        {
+          "h3": "上游写了哪些保护性测试？"
+        },
+        {
+          "p": "以下是本次阅读的上游用例选段，未在本地执行。它们分别约束无后端时停止、审批拒绝与取消的区分、Landlock 通知过滤，以及 Windows 临时目录的分配。"
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/tests/local.spec.ts",
+            239,
+            254,
+            "fails closed"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/tests/escalation.spec.ts",
+            175,
+            200,
+            "non-grant"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox/tests/diagnostics.spec.ts",
+            96,
+            109,
+            "125"
+          ]
+        },
+        {
+          "source": [
+            "packages/sandbox/sandbox-local/tests/acl-grants.spec.ts",
+            225,
+            245,
+            "workspace changes"
+          ]
+        },
+        {
+          "h3": "这份调用链如何核对？"
+        },
+        {
+          "p": "三条调查线分别从 Bash 装配、文件发布和权限测试入手。沿入口追到实际执行器后，再从退出结果、落盘动作与会话断言反向检查。以下列出归并后修正的三处容易误读的结论。"
+        },
+        {
+          "table": [
+            [
+              "起初的理解",
+              "反向核验位置",
+              "更精确的结论"
+            ],
+            [
+              "前台命令超时就会结束",
+              "waitOnJob 的 detach 分支",
+              "已启动的附着作业可能转后台，准备阶段超时则停止"
+            ],
+            [
+              "只要在可写目录就可覆盖",
+              "writeTarget 的 expected 分支",
+              "路径范围与旧版本条件独立，后者取决于插件装配"
+            ],
+            [
+              "配置改动立即影响全部会话",
+              "pinInitialPermission 和新旧会话测试",
+              "会话日志会保留已选模式"
+            ]
+          ]
+        }
+      ],
+      "group": "第四部分 · 验证与复刻"
+    },
+    {
+      "id": "port",
+      "title": "如何复刻最小版本？",
+      "blocks": [
+        {
+          "p": "建议先实现一条能验证的本地路径。选定单个平台，把写入范围、无可用后端时的拒绝行为和日志契约做清楚，再扩展审批、后台进程及远端执行。以下为设计建议和独立伪代码。"
+        },
+        {
+          "flow": [
+            [
+              "定义策略",
+              "每次解析并冻结",
+              "policy"
+            ],
+            [
+              "接入执行器",
+              "进程和文件分别处理",
+              "map"
+            ],
+            [
+              "回传事实",
+              "区分失败与拒绝",
+              "diag"
+            ],
+            [
+              "回归验证",
+              "对照输入和结果",
+              "tests"
+            ]
+          ]
+        },
+        {
+          "code": "policy = resolve(session, parent)\nif requests_more_access:\n    policy = copy_with_mode(policy, await approval_or_stop())\n\nif file_mutation:\n    fresh = resolve_target_again()\n    require_permitted(fresh, policy)\n    return mutate(fresh)\n\nwrapped = require_usable_backend(policy).confine(argv, policy)\nrequire_sufficient_enforcement(wrapped, application_requirements)\noutcome = await spawn_with_deadline(wrapped.argv)\nreturn classify(outcome, wrapped.rules)"
+        },
+        {
+          "p": "示意实现仅覆盖受限执行。require_sufficient_enforcement 是复刻时建议加入的应用要求检查。若产品承诺必须 full，就显式拒绝 partial。上游内置链允许选择可用但只部分执行的后端。"
+        },
+        {
+          "h3": "至少应能区分这六种结果"
+        },
+        {
+          "table": [
+            [
+              "给定条件",
+              "应观察到",
+              "检查位置"
+            ],
+            [
+              "只读，新建文件",
+              "拒绝，文件不出现",
+              "文件提供方和系统后端分别验证"
+            ],
+            [
+              "会话 A 独有额外根",
+              "A 获准，B 不继承，Windows 进程另测",
+              "授权登记、清理、平台差异"
+            ],
+            [
+              "只同名开头的相邻目录",
+              "不能因字符串前缀而通过",
+              "路径包含判断"
+            ],
+            [
+              "没有可用后端",
+              "受限命令没有启动",
+              "准备阶段与进程记录"
+            ],
+            [
+              "审批拒绝或取消",
+              "不执行本次扩大权限的操作",
+              "决策码和调用计数"
+            ],
+            [
+              "旧 ABI 通知加退出 1",
+              "保留普通业务结果",
+              "运行器故障优先级及信息行过滤"
+            ]
+          ]
+        },
+        {
+          "h3": "给接手的 Agent"
+        },
+        {
+          "p": "先读 guide.json 的 revision 与 chapters。按章节 ID 查 source 和 trace。agent-map.json 的 edges 收录逐步展开的静态路径，reference 从 1 起指向 references。其余引用可按 chapter 检索。先写可观察的行为测试，在隔离测试环境核实实际文件效果，再替换适配器。"
+        },
+        {
+          "links": [
+            [
+              "策略解析",
+              "#policy"
+            ],
+            [
+              "系统后端",
+              "#posix"
+            ],
+            [
+              "文件围栏",
+              "#files"
+            ],
+            [
+              "错误归因",
+              "#diag"
+            ],
+            [
+              "实测记录",
+              "#tests"
+            ],
+            [
+              "回到开头",
+              "#try"
+            ]
+          ]
+        }
+      ],
+      "group": "第四部分 · 验证与复刻"
+    }
+  ],
+  "project": "DeepSeek Harness",
+  "audience": "想读懂代码执行边界的工程师、插件作者，以及要独立实现相同行为的开发者。认识命令行、文件路径和异步函数即可。",
+  "scope": "基于 2026 年 12 月 23 日的固定提交。重点读本地 Shell 和内置文件工具，并对照两条远端路径。31 项自写函数检查通过。系统级沙箱和上游测试套件未运行。",
+  "picks": [
+    [
+      "先试一次写入",
+      "切换平台、会话模式和目标目录，比较进程与文件工具拿到的权限。",
+      "try"
+    ],
+    [
+      "追到执行现场",
+      "前台命令何时转入后台？沿注册、派发和系统启动逐层核对。",
+      "shell"
+    ],
+    [
+      "从行为开始复刻",
+      "提炼输入输出和失败契约，用一组可观察的结果验收自己的实现。",
+      "port"
+    ]
+  ]
+}

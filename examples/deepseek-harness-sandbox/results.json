@@ -1,0 +1,221 @@
+{
+  "platform": "win32",
+  "node": "v24.22.0",
+  "packageVersion": "0.4.0-alpha.1",
+  "passed": 31,
+  "checks": [
+    {
+      "id": 1,
+      "group": "roots",
+      "label": "只读模式无可写根",
+      "result": "pass"
+    },
+    {
+      "id": 2,
+      "group": "roots",
+      "label": "物理根去重并保序",
+      "result": "pass"
+    },
+    {
+      "id": 3,
+      "group": "roots",
+      "label": "额外根指向文件时拒绝",
+      "result": "pass"
+    },
+    {
+      "id": 4,
+      "group": "roots",
+      "label": "额外根缺失时拒绝",
+      "result": "pass"
+    },
+    {
+      "id": 5,
+      "group": "roots",
+      "label": "只读 bwrap 参数不含可写绑定",
+      "result": "pass"
+    },
+    {
+      "id": 6,
+      "group": "roots",
+      "label": "工作区 bwrap 先临时挂载再依次绑定两个根",
+      "result": "pass"
+    },
+    {
+      "id": 7,
+      "group": "fs",
+      "label": "根目录本身被包含",
+      "result": "pass"
+    },
+    {
+      "id": 8,
+      "group": "fs",
+      "label": "根内尚不存在的文件被包含",
+      "result": "pass"
+    },
+    {
+      "id": 9,
+      "group": "fs",
+      "label": "同名前缀的相邻目录不被包含",
+      "result": "pass"
+    },
+    {
+      "id": 10,
+      "group": "fs",
+      "label": "不同目录不被包含",
+      "result": "pass"
+    },
+    {
+      "id": 11,
+      "group": "ask",
+      "label": "空白理由被拒绝",
+      "result": "pass"
+    },
+    {
+      "id": 12,
+      "group": "ask",
+      "label": "没有审批服务时拒绝扩大权限",
+      "result": "pass"
+    },
+    {
+      "id": 13,
+      "group": "ask",
+      "label": "明确拒绝保留拒绝码",
+      "result": "pass"
+    },
+    {
+      "id": 14,
+      "group": "ask",
+      "label": "取消且调用未中止时返回取消码",
+      "result": "pass"
+    },
+    {
+      "id": 15,
+      "group": "ask",
+      "label": "模拟批准一次只返回请求模式",
+      "result": "pass"
+    },
+    {
+      "id": 16,
+      "group": "ask",
+      "label": "同级请求保留原模式",
+      "result": "pass"
+    },
+    {
+      "id": 17,
+      "group": "diag",
+      "label": "只有部分执行通知不能判定 runner 故障",
+      "result": "pass"
+    },
+    {
+      "id": 18,
+      "group": "diag",
+      "label": "通知之后的致命行决定故障详情",
+      "result": "pass"
+    },
+    {
+      "id": 19,
+      "group": "diag",
+      "label": "退出码不匹配时不归为 runner 故障",
+      "result": "pass"
+    },
+    {
+      "id": 20,
+      "group": "diag",
+      "label": "非零退出加只读诊断符合 bwrap 拒绝特征",
+      "result": "pass"
+    },
+    {
+      "id": 21,
+      "group": "diag",
+      "label": "成功退出不标拒绝",
+      "result": "pass"
+    },
+    {
+      "id": 22,
+      "group": "diag",
+      "label": "信号退出不标拒绝",
+      "result": "pass"
+    },
+    {
+      "id": 23,
+      "group": "diag",
+      "label": "可用工作目录加明确的启动错误",
+      "result": "pass"
+    },
+    {
+      "id": 24,
+      "group": "diag",
+      "label": "无效工作目录时不归因于 runner",
+      "result": "pass"
+    },
+    {
+      "id": 25,
+      "group": "remote",
+      "label": "显式目标目录取代本地根，省略本地授权和会话",
+      "result": "pass"
+    },
+    {
+      "id": 26,
+      "group": "remote",
+      "label": "未指明目录时使用目标默认目录",
+      "result": "pass"
+    },
+    {
+      "id": 27,
+      "group": "remote",
+      "label": "没有策略时不查询目标默认目录",
+      "result": "pass"
+    },
+    {
+      "id": 28,
+      "group": "diag",
+      "label": "搜索无匹配 · 组合判断",
+      "result": "pass"
+    },
+    {
+      "id": 29,
+      "group": "diag",
+      "label": "权限拒绝 · 组合判断",
+      "result": "pass"
+    },
+    {
+      "id": 30,
+      "group": "diag",
+      "label": "启动器故障 · 组合判断",
+      "result": "pass"
+    },
+    {
+      "id": 31,
+      "group": "diag",
+      "label": "仅通知与 125 · 组合判断",
+      "result": "pass"
+    }
+  ],
+  "examples": [
+    {
+      "title": "搜索无匹配",
+      "status": 1,
+      "stderr": "landlock-run: partial enforcement (older Landlock ABI)",
+      "actual": "ordinary"
+    },
+    {
+      "title": "权限拒绝",
+      "status": 1,
+      "stderr": "landlock-run: partial enforcement (older Landlock ABI)\nreport.txt: Permission denied",
+      "actual": "denied"
+    },
+    {
+      "title": "启动器故障",
+      "status": 125,
+      "stderr": "landlock-run: partial enforcement (older Landlock ABI)\nlandlock-run: ruleset creation failed",
+      "actual": "runner",
+      "detail": "landlock-run: ruleset creation failed"
+    },
+    {
+      "title": "仅通知与 125",
+      "status": 125,
+      "stderr": "landlock-run: partial enforcement (older Landlock ABI)",
+      "actual": "ordinary"
+    }
+  ]
+}

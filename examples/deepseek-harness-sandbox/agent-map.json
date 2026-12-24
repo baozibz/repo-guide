@@ -1,0 +1,1274 @@
+{
+  "revision": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
+  "embedded": true,
+  "edges": [
+    {
+      "chapter": "shell",
+      "origin": "tool-bash",
+      "target": "startJob",
+      "condition": "附着作业获准后，前台调用等待 waitOnJob。",
+      "reference": 34,
+      "basis": "static"
+    },
+    {
+      "chapter": "shell",
+      "origin": "startJob",
+      "target": "registry.start",
+      "condition": "登记运行回调。附着标记表示调用方仍在等结果。",
+      "reference": 35,
+      "basis": "static"
+    },
+    {
+      "chapter": "shell",
+      "origin": "JobRegistry",
+      "target": "spec.run",
+      "condition": "准入成功，创建输出缓冲和作业句柄，再调用生产者回调。",
+      "reference": 36,
+      "basis": "static"
+    },
+    {
+      "chapter": "shell",
+      "origin": "processJob",
+      "target": "ctx.shell.execute",
+      "condition": "回调把取消信号连同执行规格交给 Shell。",
+      "reference": 37,
+      "basis": "static"
+    },
+    {
+      "chapter": "shell",
+      "origin": "executeArgv",
+      "target": "ctx.subprocess.spawn",
+      "condition": "准备完成且未在准备阶段超时，传给子进程服务的是沙箱包装后的参数。",
+      "reference": 38,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "LocalFileSystem",
+      "target": "withLock",
+      "condition": "当前实例以 targetKey 为键串行处理写入，不代表其他进程也取得同一把锁。",
+      "reference": 85,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "writeText",
+      "target": "run",
+      "condition": "将内容和 expected 一起放入 op=write 请求。",
+      "reference": 86,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "localFileOperation",
+      "target": "fileOperation",
+      "condition": "本地适配器调用共享操作实现，连同宿主参数一起传入。",
+      "reference": 87,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "fileOperation",
+      "target": "writeTarget → publish",
+      "condition": "确认目标类型和版本后提交，再取发布后的版本。",
+      "reference": 88,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "publish",
+      "target": "link / replace / rename",
+      "condition": "只创建时用链接发布，普通替换通常走 rename。Windows 已有目标可调专用 replaceFile。",
+      "reference": 89,
+      "basis": "static"
+    },
+    {
+      "chapter": "files",
+      "origin": "mutationResult",
+      "target": "fs/observed",
+      "condition": "工具发出观察事件，返回结果中包含路径并移除内部 version。",
+      "reference": 90,
+      "basis": "static"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "try",
+      "title": "试一试，谁能写入文件？",
+      "offline": "index.html#c-try"
+    },
+    {
+      "id": "map",
+      "title": "一次写入，两条执行路径",
+      "offline": "index.html#c-map"
+    },
+    {
+      "id": "policy",
+      "title": "生效权限从哪里来？",
+      "offline": "index.html#c-policy"
+    },
+    {
+      "id": "shell",
+      "title": "命令如何进入沙箱？",
+      "offline": "index.html#c-shell"
+    },
+    {
+      "id": "posix",
+      "title": "Linux 与 macOS 如何执行？",
+      "offline": "index.html#c-posix"
+    },
+    {
+      "id": "windows",
+      "title": "Windows 的两份写权限",
+      "offline": "index.html#c-windows"
+    },
+    {
+      "id": "files",
+      "title": "文件工具为什么再查一次？",
+      "offline": "index.html#c-files"
+    },
+    {
+      "id": "approval",
+      "title": "只允许这一次，如何实现？",
+      "offline": "index.html#c-approval"
+    },
+    {
+      "id": "diag",
+      "title": "没搜到，为什么曾被报成故障？",
+      "offline": "index.html#c-diag"
+    },
+    {
+      "id": "remote",
+      "title": "远端执行时，根目录在哪里？",
+      "offline": "index.html#c-remote"
+    },
+    {
+      "id": "tests",
+      "title": "实测清单与验证边界",
+      "offline": "index.html#c-tests"
+    },
+    {
+      "id": "port",
+      "title": "如何复刻最小版本？",
+      "offline": "index.html#c-port"
+    }
+  ],
+  "references": [
+    {
+      "chapter": "try",
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "start": 36,
+      "end": 45,
+      "needle": "SandboxMode",
+      "offline": "index.html#ref-1",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/index.ts#L36-L45"
+    },
+    {
+      "chapter": "try",
+      "path": "SAFETY.zh.md",
+      "start": 5,
+      "end": 23,
+      "needle": "沙箱限制",
+      "offline": "index.html#ref-2",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/SAFETY.zh.md#L5-L23"
+    },
+    {
+      "chapter": "map",
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "start": 81,
+      "end": 93,
+      "needle": "SandboxEnforcement",
+      "offline": "index.html#ref-3",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/index.ts#L81-L93"
+    },
+    {
+      "chapter": "map",
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "start": 129,
+      "end": 151,
+      "needle": "ConfinedArgv",
+      "offline": "index.html#ref-4",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/index.ts#L129-L151"
+    },
+    {
+      "chapter": "map",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 194,
+      "end": 210,
+      "needle": "result.sandbox.enforcement",
+      "offline": "index.html#ref-5",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L194-L210"
+    },
+    {
+      "chapter": "map",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 269,
+      "end": 299,
+      "needle": "DSH_PERMISSION_MODE",
+      "offline": "index.html#ref-6",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L269-L299"
+    },
+    {
+      "chapter": "map",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 573,
+      "end": 576,
+      "needle": "dsh-fs-sandbox",
+      "offline": "index.html#ref-7",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L573-L576"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 124,
+      "end": 132,
+      "needle": "default('read-only')",
+      "offline": "index.html#ref-8",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L124-L132"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 296,
+      "end": 313,
+      "needle": "approval: ask",
+      "offline": "index.html#ref-9",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L296-L313"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/bundle/sdk-minimal/cordis.patch.yml",
+      "start": 73,
+      "end": 77,
+      "needle": "mode: danger-full-access",
+      "offline": "index.html#ref-10",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/sdk-minimal/cordis.patch.yml#L73-L77"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/interaction/permission-presets/src/index.ts",
+      "start": 233,
+      "end": 250,
+      "needle": "pinInitialPermission",
+      "offline": "index.html#ref-11",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/interaction/permission-presets/src/index.ts#L233-L250"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/interaction/permission-presets/src/index.ts",
+      "start": 513,
+      "end": 541,
+      "needle": "!seeded",
+      "offline": "index.html#ref-12",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/interaction/permission-presets/src/index.ts#L513-L541"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/interaction/permission-presets/tests/permission-presets.spec.ts",
+      "start": 352,
+      "end": 381,
+      "needle": "current(first)",
+      "offline": "index.html#ref-13",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/interaction/permission-presets/tests/permission-presets.spec.ts#L352-L381"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 225,
+      "end": 239,
+      "needle": "request.mode ?? parentMode",
+      "offline": "index.html#ref-14",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L225-L239"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 578,
+      "end": 597,
+      "needle": "approvedMode",
+      "offline": "index.html#ref-15",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L578-L597"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 245,
+      "end": 253,
+      "needle": "workingDirectory",
+      "offline": "index.html#ref-16",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L245-L253"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 153,
+      "end": 160,
+      "needle": "process.cwd()",
+      "offline": "index.html#ref-17",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L153-L160"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/session-mode.ts",
+      "start": 31,
+      "end": 42,
+      "needle": "session.append",
+      "offline": "index.html#ref-18",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/session-mode.ts#L31-L42"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 163,
+      "end": 171,
+      "needle": "sandbox/mode",
+      "offline": "index.html#ref-19",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L163-L171"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 255,
+      "end": 283,
+      "needle": "registerWritableRoot",
+      "offline": "index.html#ref-20",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L255-L283"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 35,
+      "end": 43,
+      "needle": "Object.freeze",
+      "offline": "index.html#ref-21",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L35-L43"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/tests/policy.spec.ts",
+      "start": 225,
+      "end": 244,
+      "needle": "detaches resolved policies",
+      "offline": "index.html#ref-22",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/tests/policy.spec.ts#L225-L244"
+    },
+    {
+      "chapter": "policy",
+      "path": "packages/sandbox/sandbox-policy/tests/policy.spec.ts",
+      "start": 431,
+      "end": 445,
+      "needle": "parentToken",
+      "offline": "index.html#ref-23",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/tests/policy.spec.ts#L431-L445"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "start": 89,
+      "end": 114,
+      "needle": "prepared.argv",
+      "offline": "index.html#ref-24",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/src/index.ts#L89-L114"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "start": 187,
+      "end": 189,
+      "needle": "this.ctx.sandbox.confine",
+      "offline": "index.html#ref-25",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/src/index.ts#L187-L189"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 321,
+      "end": 340,
+      "needle": "runnerArgv",
+      "offline": "index.html#ref-26",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L321-L340"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/util/bwrap/src/index.ts",
+      "start": 37,
+      "end": 44,
+      "needle": "--ro-bind",
+      "offline": "index.html#ref-27",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/bwrap/src/index.ts#L37-L44"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 610,
+      "end": 628,
+      "needle": "ctx.shell.execute",
+      "offline": "index.html#ref-28",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L610-L628"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/pwsh-sandbox/src/index.ts",
+      "start": 187,
+      "end": 189,
+      "needle": "this.argv(spec)",
+      "offline": "index.html#ref-29",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/pwsh-sandbox/src/index.ts#L187-L189"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 108,
+      "end": 109,
+      "needle": "dsh-jobs-local",
+      "offline": "index.html#ref-30",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L108-L109"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 261,
+      "end": 262,
+      "needle": "dsh-subprocess-local",
+      "offline": "index.html#ref-31",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L261-L262"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 264,
+      "end": 269,
+      "needle": "promoteOnTimeout",
+      "offline": "index.html#ref-32",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L264-L269"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 646,
+      "end": 655,
+      "needle": "bashTool(jobCtx.jobs)",
+      "offline": "index.html#ref-33",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L646-L655"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 610,
+      "end": 620,
+      "needle": "waitOnJob",
+      "offline": "index.html#ref-34",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L610-L620"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 366,
+      "end": 384,
+      "needle": "registry.start",
+      "offline": "index.html#ref-35",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L366-L384"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/jobs/jobs-local/src/index.ts",
+      "start": 236,
+      "end": 250,
+      "needle": "spec.run(handle)",
+      "offline": "index.html#ref-36",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/jobs/jobs-local/src/index.ts#L236-L250"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 375,
+      "end": 384,
+      "needle": "ctx.shell.execute",
+      "offline": "index.html#ref-37",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L375-L384"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-local/src/index.ts",
+      "start": 259,
+      "end": 265,
+      "needle": "this.ctx.subprocess.spawn",
+      "offline": "index.html#ref-38",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-local/src/index.ts#L259-L265"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/subprocess/subprocess-local/src/index.ts",
+      "start": 210,
+      "end": 225,
+      "needle": "selectContainmentMode",
+      "offline": "index.html#ref-39",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/subprocess/subprocess-local/src/index.ts#L210-L225"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/subprocess/subprocess-local/src/spawn.ts",
+      "start": 462,
+      "end": 478,
+      "needle": "internals.spawn",
+      "offline": "index.html#ref-40",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/subprocess/subprocess-local/src/spawn.ts#L462-L478"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/subprocess/subprocess-local/src/linux-scope.ts",
+      "start": 690,
+      "end": 703,
+      "needle": "systemd-run",
+      "offline": "index.html#ref-41",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/subprocess/subprocess-local/src/linux-scope.ts#L690-L703"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "start": 158,
+      "end": 175,
+      "needle": "processFacts.delete",
+      "offline": "index.html#ref-42",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/src/index.ts#L158-L175"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "start": 153,
+      "end": 165,
+      "needle": "SANDBOX_UNAVAILABLE",
+      "offline": "index.html#ref-43",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/index.ts#L153-L165"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-local/src/index.ts",
+      "start": 218,
+      "end": 232,
+      "needle": "deadline(",
+      "offline": "index.html#ref-44",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-local/src/index.ts#L218-L232"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-local/src/index.ts",
+      "start": 240,
+      "end": 265,
+      "needle": "if (!preparationTimedOut)",
+      "offline": "index.html#ref-45",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-local/src/index.ts#L240-L265"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/bash-sandbox/tests/foreground-timeout.spec.ts",
+      "start": 98,
+      "end": 113,
+      "needle": "remaining deadline",
+      "offline": "index.html#ref-46",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/tests/foreground-timeout.spec.ts#L98-L113"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 427,
+      "end": 443,
+      "needle": "timed out during preparation",
+      "offline": "index.html#ref-47",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L427-L443"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 445,
+      "end": 459,
+      "needle": "registry.detach",
+      "offline": "index.html#ref-48",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L445-L459"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 461,
+      "end": 475,
+      "needle": "process.result()",
+      "offline": "index.html#ref-49",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L461-L475"
+    },
+    {
+      "chapter": "shell",
+      "path": "packages/shell/tool-bash/tests/background.spec.ts",
+      "start": 423,
+      "end": 436,
+      "needle": "preparation timeout",
+      "offline": "index.html#ref-50",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/tests/background.spec.ts#L423-L436"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 164,
+      "end": 171,
+      "needle": "PLATFORM_CHAINS",
+      "offline": "index.html#ref-51",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L164-L171"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 531,
+      "end": 548,
+      "needle": "chainVerdict",
+      "offline": "index.html#ref-52",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L531-L548"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 559,
+      "end": 567,
+      "needle": "probeLandlock",
+      "offline": "index.html#ref-53",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L559-L567"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 72,
+      "end": 79,
+      "needle": "spawnSync",
+      "offline": "index.html#ref-54",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L72-L79"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/util/bwrap/src/index.ts",
+      "start": 37,
+      "end": 56,
+      "needle": "--tmpfs",
+      "offline": "index.html#ref-55",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/bwrap/src/index.ts#L37-L56"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/profiles.ts",
+      "start": 17,
+      "end": 23,
+      "needle": "landlockGrantArgs",
+      "offline": "index.html#ref-56",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/profiles.ts#L17-L23"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/src/profiles.ts",
+      "start": 40,
+      "end": 47,
+      "needle": "deny file-write",
+      "offline": "index.html#ref-57",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/profiles.ts#L40-L47"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "start": 95,
+      "end": 98,
+      "needle": "canonicalPath(tmpdir())",
+      "offline": "index.html#ref-58",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/roots.ts#L95-L98"
+    },
+    {
+      "chapter": "posix",
+      "path": "packages/sandbox/sandbox-local/tests/local.spec.ts",
+      "start": 190,
+      "end": 218,
+      "needle": "linux falls back",
+      "offline": "index.html#ref-59",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/tests/local.spec.ts#L190-L218"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 382,
+      "end": 401,
+      "needle": "windowsAclRunnerArgv",
+      "offline": "index.html#ref-60",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L382-L401"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 411,
+      "end": 426,
+      "needle": "SANDBOX_INVALID_TEMP_ROOT",
+      "offline": "index.html#ref-61",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L411-L426"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 427,
+      "end": 464,
+      "needle": "this.tempCapabilities.get",
+      "offline": "index.html#ref-62",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L427-L464"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-windows-acl/src/grant.ts",
+      "start": 14,
+      "end": 24,
+      "needle": "STANDING",
+      "offline": "index.html#ref-63",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-windows-acl/src/grant.ts#L14-L24"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 493,
+      "end": 514,
+      "needle": "revokeAclGrants",
+      "offline": "index.html#ref-64",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L493-L514"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-windows-acl/src/token.ts",
+      "start": 224,
+      "end": 242,
+      "needle": "WRITE_RESTRICTED",
+      "offline": "index.html#ref-65",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-windows-acl/src/token.ts#L224-L242"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-windows-acl/src/index.ts",
+      "start": 241,
+      "end": 255,
+      "needle": "restrictTokenIntegrity",
+      "offline": "index.html#ref-66",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-windows-acl/src/index.ts#L241-L255"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-windows-acl/src/runner.ts",
+      "start": 125,
+      "end": 153,
+      "needle": "sandbox.spawn",
+      "offline": "index.html#ref-67",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-windows-acl/src/runner.ts#L125-L153"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 182,
+      "end": 193,
+      "needle": "'windows-acl': 'partial'",
+      "offline": "index.html#ref-68",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L182-L193"
+    },
+    {
+      "chapter": "windows",
+      "path": "packages/sandbox/sandbox-local/tests/acl-grants.spec.ts",
+      "start": 121,
+      "end": 144,
+      "needle": "--temp-write-sid",
+      "offline": "index.html#ref-69",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/tests/acl-grants.spec.ts#L121-L144"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/tool-fs/src/write.ts",
+      "start": 111,
+      "end": 131,
+      "needle": "files.fs.writeText",
+      "offline": "index.html#ref-70",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/tool-fs/src/write.ts#L111-L131"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/tool-fs/src/sandbox.ts",
+      "start": 71,
+      "end": 78,
+      "needle": "standingPolicy",
+      "offline": "index.html#ref-71",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/tool-fs/src/sandbox.ts#L71-L78"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/index.ts",
+      "start": 60,
+      "end": 68,
+      "needle": "this.checkedTarget",
+      "offline": "index.html#ref-72",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/index.ts#L60-L68"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/index.ts",
+      "start": 137,
+      "end": 155,
+      "needle": "checkedDestination",
+      "offline": "index.html#ref-73",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/index.ts#L137-L155"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/index.ts",
+      "start": 157,
+      "end": 172,
+      "needle": "return fresh",
+      "offline": "index.html#ref-74",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/index.ts#L157-L172"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/containment.ts",
+      "start": 20,
+      "end": 30,
+      "needle": "comparableRoot",
+      "offline": "index.html#ref-75",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/containment.ts#L20-L30"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/containment.ts",
+      "start": 41,
+      "end": 43,
+      "needle": "left.dev",
+      "offline": "index.html#ref-76",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/containment.ts#L41-L43"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/src/containment.ts",
+      "start": 58,
+      "end": 76,
+      "needle": "sameIdentity",
+      "offline": "index.html#ref-77",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/src/containment.ts#L58-L76"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "start": 28,
+      "end": 42,
+      "needle": "statSync",
+      "offline": "index.html#ref-78",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/roots.ts#L28-L42"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "start": 54,
+      "end": 65,
+      "needle": "realpathSync.native",
+      "offline": "index.html#ref-79",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/roots.ts#L54-L65"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "start": 79,
+      "end": 83,
+      "needle": "additionalRoot",
+      "offline": "index.html#ref-80",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/roots.ts#L79-L83"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "start": 95,
+      "end": 98,
+      "needle": "writableRoots",
+      "offline": "index.html#ref-81",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/roots.ts#L95-L98"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-sandbox/tests/fs-sandbox.spec.ts",
+      "start": 109,
+      "end": 131,
+      "needle": "registerWritableRoot",
+      "offline": "index.html#ref-82",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-sandbox/tests/fs-sandbox.spec.ts#L109-L131"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 329,
+      "end": 334,
+      "needle": "disabled: true",
+      "offline": "index.html#ref-83",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/bundle/base/cordis.patch.yml#L329-L334"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-observation-policy/src/index.ts",
+      "start": 65,
+      "end": 71,
+      "needle": "replaceIfVersion",
+      "offline": "index.html#ref-84",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-observation-policy/src/index.ts#L65-L71"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-local/src/index.ts",
+      "start": 186,
+      "end": 188,
+      "needle": "this.withLock",
+      "offline": "index.html#ref-85",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-local/src/index.ts#L186-L188"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/util/file-operations/src/index.ts",
+      "start": 927,
+      "end": 931,
+      "needle": "op: 'write'",
+      "offline": "index.html#ref-86",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/file-operations/src/index.ts#L927-L931"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-local/src/fsio.ts",
+      "start": 56,
+      "end": 70,
+      "needle": "await fileOperation",
+      "offline": "index.html#ref-87",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-local/src/fsio.ts#L56-L70"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/util/file-operations/src/index.ts",
+      "start": 733,
+      "end": 743,
+      "needle": "versionAfter(path)",
+      "offline": "index.html#ref-88",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/file-operations/src/index.ts#L733-L743"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/util/file-operations/src/index.ts",
+      "start": 501,
+      "end": 522,
+      "needle": "hooks.linkFile",
+      "offline": "index.html#ref-89",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/file-operations/src/index.ts#L501-L522"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/tool-fs/src/mutation-result.ts",
+      "start": 17,
+      "end": 23,
+      "needle": "ctx.emit('fs/observed'",
+      "offline": "index.html#ref-90",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/tool-fs/src/mutation-result.ts#L17-L23"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-local/src/index.ts",
+      "start": 107,
+      "end": 110,
+      "needle": "localFileOperation",
+      "offline": "index.html#ref-91",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-local/src/index.ts#L107-L110"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-local/src/index.ts",
+      "start": 119,
+      "end": 134,
+      "needle": "this.locks.get",
+      "offline": "index.html#ref-92",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-local/src/index.ts#L119-L134"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/util/file-operations/src/index.ts",
+      "start": 475,
+      "end": 500,
+      "needle": "handle.sync()",
+      "offline": "index.html#ref-93",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/file-operations/src/index.ts#L475-L500"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/util/file-operations/src/index.ts",
+      "start": 286,
+      "end": 296,
+      "needle": "writeTarget",
+      "offline": "index.html#ref-94",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/util/file-operations/src/index.ts#L286-L296"
+    },
+    {
+      "chapter": "files",
+      "path": "packages/fs/fs-local/tests/filesystem.spec.ts",
+      "start": 519,
+      "end": 527,
+      "needle": "inspectTemp",
+      "offline": "index.html#ref-95",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/fs-local/tests/filesystem.spec.ts#L519-L527"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "start": 53,
+      "end": 66,
+      "needle": "WIDER_MODES",
+      "offline": "index.html#ref-96",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/escalation.ts#L53-L66"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "start": 78,
+      "end": 88,
+      "needle": "justification.trim",
+      "offline": "index.html#ref-97",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/escalation.ts#L78-L88"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "start": 255,
+      "end": 278,
+      "needle": "approval.approver",
+      "offline": "index.html#ref-98",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/escalation.ts#L255-L278"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "start": 281,
+      "end": 310,
+      "needle": "allowed-once",
+      "offline": "index.html#ref-99",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/escalation.ts#L281-L310"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 580,
+      "end": 589,
+      "needle": "mode: approvedMode",
+      "offline": "index.html#ref-100",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L580-L589"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/interaction/user-approval/src/index.ts",
+      "start": 243,
+      "end": 261,
+      "needle": "approval/asked",
+      "offline": "index.html#ref-101",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/interaction/user-approval/src/index.ts#L243-L261"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/interaction/user-approval/src/index.ts",
+      "start": 294,
+      "end": 316,
+      "needle": "this.effectivePolicy(session)",
+      "offline": "index.html#ref-102",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/interaction/user-approval/src/index.ts#L294-L316"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/core/tool-registry-ptc/src/ptc.ts",
+      "start": 782,
+      "end": 791,
+      "needle": "registerExecutionMode",
+      "offline": "index.html#ref-103",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/core/tool-registry-ptc/src/ptc.ts#L782-L791"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/shell/tool-bash/src/index.ts",
+      "start": 275,
+      "end": 280,
+      "needle": "exec.parent.token",
+      "offline": "index.html#ref-104",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/index.ts#L275-L280"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/core/tool-registry-ptc/src/ptc.ts",
+      "start": 874,
+      "end": 883,
+      "needle": "releaseExecutionMode",
+      "offline": "index.html#ref-105",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/core/tool-registry-ptc/src/ptc.ts#L874-L883"
+    },
+    {
+      "chapter": "approval",
+      "path": "packages/sandbox/sandbox-policy/src/index.ts",
+      "start": 205,
+      "end": 208,
+      "needle": "executionModeOverrides.delete",
+      "offline": "index.html#ref-106",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-policy/src/index.ts#L205-L208"
+    },
+    {
+      "chapter": "diag",
+      "path": "docs/postmortem/0004-landlock-partial-notice-misclassified-child-failures.zh.md",
+      "start": 7,
+      "end": 17,
+      "needle": "ripgrep",
+      "offline": "index.html#ref-107",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/docs/postmortem/0004-landlock-partial-notice-misclassified-child-failures.zh.md#L7-L17"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/sandbox/sandbox-local/src/index.ts",
+      "start": 229,
+      "end": 238,
+      "needle": "informationalLines",
+      "offline": "index.html#ref-108",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/src/index.ts#L229-L238"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/sandbox/sandbox/src/diagnostics.ts",
+      "start": 65,
+      "end": 87,
+      "needle": "classifyRunnerFailure",
+      "offline": "index.html#ref-109",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/diagnostics.ts#L65-L87"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/sandbox/sandbox/src/diagnostics.ts",
+      "start": 96,
+      "end": 100,
+      "needle": "matchesSignature",
+      "offline": "index.html#ref-110",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/diagnostics.ts#L96-L100"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/sandbox/sandbox/src/diagnostics.ts",
+      "start": 33,
+      "end": 47,
+      "needle": "isUsableWorkdir",
+      "offline": "index.html#ref-111",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/diagnostics.ts#L33-L47"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "start": 115,
+      "end": 131,
+      "needle": "classifyRunnerFailure",
+      "offline": "index.html#ref-112",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/src/index.ts#L115-L131"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/shell/tool-bash/src/render.ts",
+      "start": 44,
+      "end": 54,
+      "needle": "sandboxDenialMarker",
+      "offline": "index.html#ref-113",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/render.ts#L44-L54"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/fs/tool-fs/src/sandbox.ts",
+      "start": 141,
+      "end": 147,
+      "needle": "FS_SANDBOX_DENIED",
+      "offline": "index.html#ref-114",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/fs/tool-fs/src/sandbox.ts#L141-L147"
+    },
+    {
+      "chapter": "diag",
+      "path": "packages/shell/bash-sandbox/tests/partial-landlock.spec.ts",
+      "start": 239,
+      "end": 254,
+      "needle": "Permission denied",
+      "offline": "index.html#ref-115",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/bash-sandbox/tests/partial-landlock.spec.ts#L239-L254"
+    },
+    {
+      "chapter": "remote",
+      "path": "packages/sandbox/sandbox/src/remote-policy.ts",
+      "start": 31,
+      "end": 40,
+      "needle": "remoteSandboxPolicy",
+      "offline": "index.html#ref-116",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/src/remote-policy.ts#L31-L40"
+    },
+    {
+      "chapter": "remote",
+      "path": "packages/shell/tool-bash/src/exec-host.ts",
+      "start": 264,
+      "end": 278,
+      "needle": "remoteSandboxPolicy",
+      "offline": "index.html#ref-117",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/shell/tool-bash/src/exec-host.ts#L264-L278"
+    },
+    {
+      "chapter": "remote",
+      "path": "packages/ssh/sandbox-ssh/src/index.ts",
+      "start": 7,
+      "end": 22,
+      "needle": "ssh.request('sandbox'",
+      "offline": "index.html#ref-118",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/ssh/sandbox-ssh/src/index.ts#L7-L22"
+    },
+    {
+      "chapter": "remote",
+      "path": "packages/ssh/sandbox-ssh/src/index.ts",
+      "start": 23,
+      "end": 34,
+      "needle": "SandboxUnavailableError",
+      "offline": "index.html#ref-119",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/ssh/sandbox-ssh/src/index.ts#L23-L34"
+    },
+    {
+      "chapter": "tests",
+      "path": "package.json",
+      "start": 1,
+      "end": 10,
+      "needle": "engines",
+      "offline": "index.html#ref-120",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/package.json#L1-L10"
+    },
+    {
+      "chapter": "tests",
+      "path": "packages/sandbox/sandbox-local/tests/local.spec.ts",
+      "start": 239,
+      "end": 254,
+      "needle": "fails closed",
+      "offline": "index.html#ref-121",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/tests/local.spec.ts#L239-L254"
+    },
+    {
+      "chapter": "tests",
+      "path": "packages/sandbox/sandbox/tests/escalation.spec.ts",
+      "start": 175,
+      "end": 200,
+      "needle": "non-grant",
+      "offline": "index.html#ref-122",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/tests/escalation.spec.ts#L175-L200"
+    },
+    {
+      "chapter": "tests",
+      "path": "packages/sandbox/sandbox/tests/diagnostics.spec.ts",
+      "start": 96,
+      "end": 109,
+      "needle": "125",
+      "offline": "index.html#ref-123",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox/tests/diagnostics.spec.ts#L96-L109"
+    },
+    {
+      "chapter": "tests",
+      "path": "packages/sandbox/sandbox-local/tests/acl-grants.spec.ts",
+      "start": 225,
+      "end": 245,
+      "needle": "workspace changes",
+      "offline": "index.html#ref-124",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e018ed8b99eca2bef24dcd5299146e4e9ab002c4/packages/sandbox/sandbox-local/tests/acl-grants.spec.ts#L225-L245"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+# Repo Guide · 源码图解指南
+
+让 Codex 从一个具体操作出发，沿调用链追到真正的执行点，再从测试、错误和状态变化反向核对。导出的单文件 HTML 可以离线阅读，配套 JSON 便于另一个 Agent 按章节回查源码。
+
+## 先看成品
+
+**[下载 DeepSeek Harness 沙箱指南 HTML](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/deepseek-harness-sandbox/index.html)** · **[下载完整 ZIP](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/deepseek-harness-sandbox.zip)** · [查看示例文件](examples/deepseek-harness-sandbox/)
+
+下载后用浏览器打开 `index.html`。正文、图、代码选段、搜索与交互都可离线使用，访问上游 GitHub 链接时需要联网。
+
+[![沙箱源码解析指南首页，含三条阅读路线](examples/deepseek-harness-sandbox/preview.png)](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/deepseek-harness-sandbox/index.html)
+
+同一份 `report.txt`，为什么内置文件工具能写，PowerShell 却未必得到授权？这份独立分析基于 [DeepSeek Harness 固定提交 e018ed8b99](https://github.com/deepseek-ai/deepseek-harness/tree/e018ed8b99eca2bef24dcd5299146e4e9ab002c4)，包含 12 章、53 份上游文件和 124 处定位。
+
+| 想了解的问题 | 建议从这里读 |
+| --- | --- |
+| 两条写入路径的授权有什么区别？ | 第 1 章切换平台、模式和目录，比较 24 种组合。网页仅演示规则。 |
+| 前台命令超时后会怎样？ | 第 4 章沿作业登记、进程启动和超时分支查看源码。 |
+| 路径检查通过后，旧文件一定能被覆盖吗？ | 第 7 章追到版本条件、暂存和发布。 |
+| 如何复核结论或独立实现？ | 第 11、12 章查看测试边界、输入输出和验收条件。 |
+
+### 示例资料
+
+- [guide.json](examples/deepseek-harness-sandbox/guide.json) 是生成网页的完整输入，可参考章节结构与交互配置。
+- [agent-map.json](examples/deepseek-harness-sandbox/agent-map.json) 收录章节锚点、源码引用和 11 条显式追踪关系。静态关系不能证明所有分支都在运行时执行过。
+- [verify.mjs](examples/deepseek-harness-sandbox/verify.mjs) 和 [results.json](examples/deepseek-harness-sandbox/results.json) 是本例的复核脚本与 31 项函数级检查记录。部分输入与审批回调为模拟数据，未运行上游完整测试套件或真实系统级沙箱。
+- [NOTICE.txt](examples/deepseek-harness-sandbox/NOTICE.txt) 是示例引用的 DeepSeek Harness 源码许可。示例为独立解读，非上游官方文档。
+
+## 安装与使用
+
+将本仓库克隆到 Codex 的 skills 目录。若同名目录已存在，请先核对本地修改。
+
+```sh
+git clone https://github.com/baozibz/repo-guide.git ~/.codex/skills/repo-guide
+```
+
+在 Windows PowerShell 里可使用以下命令。
+
+```powershell
+git clone https://github.com/baozibz/repo-guide.git "$HOME/.codex/skills/repo-guide"
+```
+
+重新打开 Codex 会话，在目标项目中输入下面的请求。
+
+```text
+$repo-guide 从一次真实调用出发分析当前项目。沿入口追到副作用，
+再从测试和错误码倒查。区分源码推导和实际验证，
+生成带可点击流程图、源码定位与复刻验收表的中文 HTML 和 ZIP。
+```
+
+复杂项目可按[逆向流程与分工](references/investigation.md)分派调查。在不支持委派的环境中，由同一个 Agent 分轮核对。Agent 负责源码理解与撰写，Python 生成器负责定位校验与排版。
+
+## 本地构建
+
+在本仓库根目录运行，需 Python 3.9 或更高版本，仅使用标准库。先用[最小示例](references/example.json)检查环境。
+
+```sh
+python -X utf8 scripts/build.py references/example.json . out/demo --check
+python -X utf8 scripts/build.py references/example.json . out/demo
+```
+
+打开 `out/demo/index.html` 查看，或转发 `out/demo/guide.zip`。自定义章节与图表见[输入格式](references/format.md)。
+
+### 复现沙箱指南
+
+下例假定相邻目录 `../deepseek-harness` 是已可信检出的上述固定提交。在本仓库根目录运行以下命令。这个示例经核对后允许嵌入引用范围，其他项目请先检查许可、敏感数据和分享范围。
+
+```sh
+python -X utf8 scripts/build.py examples/deepseek-harness-sandbox/guide.json ../deepseek-harness out/sandbox --embed --notice examples/deepseek-harness-sandbox/NOTICE.txt
+```
+
+生成器输出网页、章节数据和索引。上方完整示例 ZIP 还附带单独的复核脚本与运行记录。若要重跑函数检查，请在目标源码根目录执行以下命令。示例记录的环境为 Windows、Node.js 24.22.0，仅直接加载测试涉及的 TypeScript 模块。
+
+```sh
+cd ../deepseek-harness
+node ../repo-guide/examples/deepseek-harness-sandbox/verify.mjs
+```
+
+## 早期参考
+
+以下两份 HTML 保留了早期版式，下载后可直接查看。当前输入规范和界面以仓库内的 V2 生成器为准。
+
+- [Python graphlib 源码讲解](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/graphlib.html) · 用两个前置任务解释任务调度与异常分支。
+- [代码文档工具与写作方法调研](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/research.html) · 现有 Skill、图谱工具与官方技术指南的选型参考。
