@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>@@brand@@ · @@title@@</title>
+<style>@@css@@</style>
+</head>
+<body>
+<header>
+ <div class="head">
+  <a class="brand" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#445ae5"/><path d="M7 9q5-1 9 2 4-3 9-2v14q-5-1-9 2-4-3-9-2zM16 11v14" stroke="#fff" fill="none" stroke-width="1.9" stroke-linejoin="round"/></svg><span>@@brand@@</span></a>
+  <button id="find" aria-label="搜索全文"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button>
+  <div class="toplinks"><a href="#home">首页</a><a href="#contents">目录</a>@@repo@@</div>
+  <button id="mode" title="切换深浅色" aria-label="切换深浅色"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+  <button id="menu" aria-expanded="false" aria-controls="side">☰ 目录</button>
+ </div>
+ <div id="progress"></div>
+</header>
+<main>
+<div id="home">
+ <div class="hero">
+  <div>
+   <div class="eyebrow">@@version@@</div>
+   <h1>@@hero@@</h1>
+   <p>@@intro@@</p>
+   <div class="actions"><a href="#preface">开始阅读 <span>→</span></a><a href="#contents">浏览目录</a>@@repo@@</div>
+  </div>
+  <svg class="art" viewBox="0 0 418 325" aria-hidden="true">
+    <defs>
+     <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="currentColor" opacity=".18"/></pattern>
+     <linearGradient id="cover" x2=".87" y2=".62"><stop stop-color="#839cff"/><stop offset="1" stop-color="#3449d3"/></linearGradient>
+     <linearGradient id="sheets"><stop stop-color="#dbe5ff"/><stop offset="1" stop-color="#98afff"/></linearGradient>
+     <path id="layer" d="M81 133 Q74 128 82 124 L201 60 Q210 55 219 60 L336 124 Q344 128 336 133 L218 197 Q210 201 202 197Z"/>
+    </defs>
+    <rect x="10" y="10" width="398" height="308" fill="url(#dots)"/>
+    <g fill="none" stroke="currentColor" stroke-width="1.4" opacity=".65"><path d="M110 116 47 82V53M326 139l53-28V79M328 212l38 22v35M94 218l-49 28"/><circle cx="47" cy="49" r="4"/><circle cx="379" cy="75" r="4"/><circle cx="366" cy="273" r="4"/><circle cx="41" cy="248" r="4"/></g>
+    <use href="#layer" y="84" fill="#3e58df" opacity=".12"/>
+    <use href="#layer" y="69" fill="#3c50d1"/>
+    <use href="#layer" y="61" fill="url(#sheets)" stroke="#617df3"/>
+    <use href="#layer" y="54" fill="#edf2ff" stroke="#a1b6ff"/>
+    <use href="#layer" y="47" fill="url(#sheets)" stroke="#617df3"/>
+    <use href="#layer" y="40" fill="#f5f7ff" stroke="#9aaef7"/>
+    <path d="M136 195l49 27-41 24-3-16-28 1 40-26" fill="#ffb962"/>
+    <use href="#layer" y="8" fill="#243ab6"/>
+    <use href="#layer" fill="url(#cover)" stroke="#506bfc"/>
+    <path d="m108 110 130 70" stroke="#d4dcff" stroke-width="1.6" opacity=".7"/>
+    <g transform="matrix(.97 .53 -1 .54 218 120)" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="m-21-21-21 21 21 21M21-21 42 0 21 21M8-26-8 26"/></g>
+  </svg>
+ </div>
+ <div class="cards">@@cards@@</div>
+ <div id="contents"><h2>阅读目录</h2><p>@@meta@@</p><a href="#preface">前言与阅读路线 →</a><div class="catalog">@@nav@@</div></div>
+</div>
+<div id="layout">
+ <nav id="side"><div class="part"><strong>关于本书</strong><a href="#preface">前言</a></div>@@nav@@</nav>
+ <div id="reader">
+  <section id="preface" class="chapter">
+    <article><div class="eyebrow">关于本书</div><h2>前言</h2><p>@@intro@@</p>
+     <h3 id="audience">适合谁读</h3><p>@@audience@@</p>
+     <h3 id="scope">源码版本与范围</h3>
+     <aside class="aside"><strong>@@version@@</strong><p>@@scope@@</p></aside>
+     <div class="links">@@repo@@</div>
+     <h3 id="routes">如何阅读</h3><ol class="routes">@@routes@@</ol>
+     <div class="pager"><div><small>返回</small><a href="#contents">← 全部章节</a></div><div><small>下一章</small><a href="#c-@@start@@">@@first@@ →</a></div></div>
+    </article>
+    <aside class="toc"><strong>本章目录</strong><a href="#audience">适合谁读</a><a href="#scope">源码版本与范围</a><a href="#routes">如何阅读</a></aside>
+  </section>
+  @@pages@@
+ </div>
+</div>
+</main>
+<footer><a href="#home">@@brand@@ · @@title@@</a>　<span>@@meta@@</span>@@notice@@</footer>
+<button id="back" hidden aria-label="回到顶部">↑</button>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索文档" placeholder="搜索章节、正文、文件或符号" autocomplete="off"><button>关闭</button></form><div id="matches"></div></dialog>
+<script>@@js@@</script>
+</body></html>

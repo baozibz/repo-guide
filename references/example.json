@@ -1,0 +1,118 @@
+{
+  "project": "Repo Guide",
+  "title": "一份指南怎样生成？",
+  "version": "模板示例 · 第二版",
+  "intro": "输入章节与定位，看看生成器在哪里检查证据，何时真正写入文件。",
+  "audience": "希望自动生成源码指南的维护者。",
+  "scope": "分析本 Skill 的 scripts/build.py。仅讨论输入检查和打包。",
+  "chapters": [
+    {
+      "id": "check",
+      "group": "读懂主线",
+      "title": "行号写错会发生什么？",
+      "summary": "追踪一条 source 记录如何被核对。",
+      "blocks": [
+        "在大纲里填写一个符号和它的行号。生成器会先读取指定文件，再验证这段范围内能否找到该短词。",
+        {
+          "flow": [
+            [
+              "核验",
+              "文件、行号、短词",
+              "check"
+            ],
+            [
+              "导出",
+              "单页和压缩包",
+              "export"
+            ]
+          ]
+        },
+        {
+          "h3": "沿一条定位往下看"
+        },
+        {
+          "trace": [
+            [
+              "Book.block",
+              "Book.source",
+              "遇到 source 块时复核原文。",
+              [
+                "scripts/build.py",
+                216,
+                218,
+                "self.source(value)"
+              ]
+            ],
+            [
+              "Book.source",
+              "文件缓存",
+              "首次访问时读取根目录内的文件，复用已经读取的行。",
+              [
+                "scripts/build.py",
+                135,
+                146,
+                "self.cache[path]"
+              ]
+            ]
+          ]
+        },
+        {
+          "warn": "短词命中只能证明位置吻合，调用关系还需核对上下文。"
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "group": "动手验证",
+      "title": "什么时候写出 ZIP？",
+      "summary": "用两种运行方式验证有没有写入文件。",
+      "blocks": [
+        "只检查时会完成渲染，但跳过写文件的分支。",
+        {
+          "source": [
+            "scripts/build.py",
+            325,
+            335,
+            "if not a.check"
+          ]
+        },
+        {
+          "h3": "如何验证分支"
+        },
+        {
+          "code": [
+            "检查命令",
+            "python scripts/build.py references/example.json . out --check"
+          ]
+        },
+        {
+          "table": [
+            [
+              "操作",
+              "新输出目录中的预期结果"
+            ],
+            [
+              "带 --check",
+              "未生成文件"
+            ],
+            [
+              "去掉 --check",
+              "index.html 和 guide.zip"
+            ]
+          ]
+        },
+        {
+          "tip": "用两个不同的新目录，避免把旧产物当作这次运行的结果。"
+        },
+        {
+          "links": [
+            [
+              "返回证据检查",
+              "#check"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
