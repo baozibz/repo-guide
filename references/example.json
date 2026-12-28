@@ -1,10 +1,10 @@
 {
   "project": "Repo Guide",
   "title": "一份指南怎样生成？",
-  "version": "模板示例 · 第二版",
+  "version": "示例 · 阅读版",
   "intro": "输入章节与定位，看看生成器在哪里检查证据，何时真正写入文件。",
   "audience": "希望自动生成源码指南的维护者。",
-  "scope": "分析本 Skill 的 scripts/build.py。仅讨论输入检查和打包。",
+  "scope": "跟踪 scripts/build.py 和 scripts/delivery.py 的证据检查、导出与回读，不涉及项目本身的业务逻辑。",
   "chapters": [
     {
       "id": "check",
@@ -38,8 +38,8 @@
               "遇到 source 块时复核原文。",
               [
                 "scripts/build.py",
-                216,
-                218,
+                223,
+                225,
                 "self.source(value)"
               ]
             ],
@@ -49,8 +49,8 @@
               "首次访问时读取根目录内的文件，复用已经读取的行。",
               [
                 "scripts/build.py",
-                135,
-                146,
+                140,
+                150,
                 "self.cache[path]"
               ]
             ]
@@ -64,16 +64,16 @@
     {
       "id": "export",
       "group": "动手验证",
-      "title": "什么时候写出 ZIP？",
-      "summary": "用两种运行方式验证有没有写入文件。",
+      "title": "如何知道新手册真的写到了磁盘？",
+      "summary": "区分仅检查、实际构建和回读验证。",
       "blocks": [
-        "只检查时会完成渲染，但跳过写文件的分支。",
+        "假设你刚把第一章改了名字。旧文件还在目录里，打开它仍会看到旧标题。先运行检查，再构建，最后回读磁盘上的成品。",
         {
           "source": [
             "scripts/build.py",
-            325,
-            335,
-            "if not a.check"
+            350,
+            357,
+            "delivery.deliver("
           ]
         },
         {
@@ -81,28 +81,106 @@
         },
         {
           "code": [
-            "检查命令",
-            "python scripts/build.py references/example.json . out --check"
+            "在技能目录执行",
+            "python -B -X utf8 scripts/build.py references/example.json . out --reader --check\npython -B -X utf8 scripts/build.py references/example.json . out --reader\npython -B -X utf8 scripts/build.py references/example.json . out --reader --verify"
           ]
         },
         {
           "table": [
             [
               "操作",
-              "新输出目录中的预期结果"
+              "观察结果"
             ],
             [
-              "带 --check",
-              "未生成文件"
+              "加 --check",
+              "检查输入，不会生成或刷新已有文件。"
             ],
             [
-              "去掉 --check",
-              "index.html 和 guide.zip"
+              "只加 --reader",
+              "写出 README.md、index.html 与 guide.zip。"
+            ],
+            [
+              "再加 --verify",
+              "重算内容并读取已有文件，旧大纲生成的版本会被识别出来。"
             ]
           ]
         },
         {
-          "tip": "用两个不同的新目录，避免把旧产物当作这次运行的结果。"
+          "tip": "在临时副本里只改网页标题，再执行最后一条命令。预期提示 index.html 不同步。重新构建后再执行校验。"
+        },
+        {
+          "h3": "检查通过为什么还会看到旧标题？"
+        },
+        "下面是按命令分支列出的预期结果。假设大纲本身有效，磁盘上保留一份之前的生成物。切换模式，判断哪一种会发现旧版本。",
+        {
+          "panel": [
+            {
+              "模式": [
+                "--check",
+                "--verify"
+              ],
+              "磁盘内容": [
+                "与大纲一致",
+                "旧版网页"
+              ]
+            },
+            [
+              [
+                [
+                  "输入校验",
+                  "通过",
+                  "生成器在内存完成渲染。"
+                ]
+              ],
+              [
+                [
+                  "输入校验",
+                  "仍会通过",
+                  "它没有读取旧文件，不能由此推断读者看到的是新标题。"
+                ]
+              ],
+              [
+                [
+                  "成品校验",
+                  "通过",
+                  "校对实际文件，并读取压缩包里的每个条目。"
+                ]
+              ],
+              [
+                [
+                  "成品校验",
+                  "失败",
+                  "根据提示的文件名定位差异，再检查生成命令和输出路径。"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "trace": [
+            [
+              "deliver",
+              "现有文件",
+              "校验模式先读取输出目录的网页和其他阅读文件，比较它们与本次渲染结果。",
+              [
+                "scripts/delivery.py",
+                90,
+                98,
+                "actual == content"
+              ]
+            ],
+            [
+              "现有文件",
+              "verify_zip",
+              "文件一致后继续比对归档中的条目和实际内容。",
+              [
+                "scripts/delivery.py",
+                71,
+                80,
+                "z.read(name) == content"
+              ]
+            ]
+          ]
         },
         {
           "links": [

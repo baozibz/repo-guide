@@ -1,6 +1,8 @@
 # Repo Guide · 源码图解指南
 
-让 Codex 从一个具体操作出发，沿调用链追到真正的执行点，再从测试、错误和状态变化反向核对。导出的单文件 HTML 可以离线阅读，配套 JSON 便于另一个 Agent 按章节回查源码。
+让 Codex 从一个具体操作出发，沿调用链追到真正的执行点，再从测试、错误和状态变化反向核对。阅读版一次生成可在 GitHub 阅读的 Markdown、离线单页 HTML 和 ZIP，配套 JSON 便于另一个 Agent 按章节回查源码。
+
+[写作与实例](references/writing.md) · [大纲、配图与交互](references/format.md) · [交付与排障](references/delivery.md)
 
 ## 先看成品
 
@@ -45,7 +47,7 @@ git clone https://github.com/baozibz/repo-guide.git "$HOME/.codex/skills/repo-gu
 ```text
 $repo-guide 从一次真实调用出发分析当前项目。沿入口追到副作用，
 再从测试和错误码倒查。区分源码推导和实际验证，
-生成带可点击流程图、源码定位与复刻验收表的中文 HTML 和 ZIP。
+生成带可点击流程图、源码定位与复刻验收表的中文阅读版，并回读校验成品。
 ```
 
 复杂项目可按[逆向流程与分工](references/investigation.md)分派调查。在不支持委派的环境中，由同一个 Agent 分轮核对。Agent 负责源码理解与撰写，Python 生成器负责定位校验与排版。
@@ -55,11 +57,14 @@ $repo-guide 从一次真实调用出发分析当前项目。沿入口追到副�
 在本仓库根目录运行，需 Python 3.9 或更高版本，仅使用标准库。先用[最小示例](references/example.json)检查环境。
 
 ```sh
-python -X utf8 scripts/build.py references/example.json . out/demo --check
-python -X utf8 scripts/build.py references/example.json . out/demo
+python -B -X utf8 scripts/build.py references/example.json . out/demo --reader --check
+python -B -X utf8 scripts/build.py references/example.json . out/demo --reader
+python -B -X utf8 scripts/build.py references/example.json . out/demo --reader --verify
 ```
 
-打开 `out/demo/index.html` 查看，或转发 `out/demo/guide.zip`。自定义章节与图表见[输入格式](references/format.md)。
+`--check` 只检查输入。第二条命令写出文件，最后的 `--verify` 重新渲染并比对磁盘文件和压缩包。已有项目可省略 `--reader`，继续使用原有 HTML 和 ZIP 输出。
+
+直接阅读 `out/demo/README.md`，或用浏览器打开 `out/demo/index.html`。若要分享 Markdown，请同时保留生成的 `images/` 目录。若拿到的是 `guide.zip`，先解压，再打开其中的网页。
 
 ### 复现沙箱指南
 
@@ -78,7 +83,7 @@ node ../repo-guide/examples/deepseek-harness-sandbox/verify.mjs
 
 ## 早期参考
 
-以下两份 HTML 保留了早期版式，下载后可直接查看。当前输入规范和界面以仓库内的 V2 生成器为准。
+以下两份 HTML 保留了早期版式，下载后可直接查看。当前输入规范见[格式说明](references/format.md)。
 
 - [Python graphlib 源码讲解](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/graphlib.html) · 用两个前置任务解释任务调度与异常分支。
 - [代码文档工具与写作方法调研](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/research.html) · 现有 Skill、图谱工具与官方技术指南的选型参考。

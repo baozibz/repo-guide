@@ -3,7 +3,8 @@ import argparse
 import json
 import re
 import sys
-import zipfile
+import delivery
+from reader_export import Reader
 from pathlib import Path
 from html import escape as esc
 from urllib.parse import quote
@@ -115,7 +116,10 @@ def panel(kind, value):
 
 
 class Book:
-    def __init__(self, data, root, embed):
+    def __init__(self, data, root, embed, reader=False):
+        self.reader = Reader(root, containing) if reader else None
+        if reader:
+            delivery.validate_revision(data)
         self.d = data
         self.root = root
         self.embed = embed
@@ -152,7 +156,7 @@ class Book:
             '说明' if path.endswith('.md') else '配置' if path.endswith(('.yml','.yaml','.json','.toml')) else '源码')
         short = '/'.join(path.split('/')[-3:])
         tag = f'<b>{label}</b><span>{esc(short)} <em>L{a}–{b}</em></span>'
-        target = external(href, '上游文件') if href else ''
+        target = external(href, '项目源码' if self.reader else '上游文件') if href else ''
         sid = f'id="ref-{number}" class="src"'
         if not self.embed:
             return f'<div {sid}><div class="where" title="{esc(path)}">{tag}{target}</div><div class="needle">{esc(path)} · {txt(needle)}</div></div>'
@@ -213,6 +217,9 @@ class Book:
                 l, h = shape(item,2)
                 anchors.append(self.jump(h[1:],l) if h.startswith('#') else external(h,l))
             return '<div class="links">'+''.join(anchors)+'</div>'
+        if key == 'image':
+            require(self.reader, '图片块请配合 --reader 构建')
+            return self.reader.image(value)
         if key == 'source':
             return self.source(value)
         raise ValueError(f'不支持的块 {key}，请检查 references/format.md')
@@ -240,7 +247,11 @@ class Book:
         for i,c in enumerate(chapters):
             self.current = key = c['id']
             self.outline, blocks, self.headings = [], [], 0
-            for j,block in enumerate(c['blocks'],1):
+            self.location = f'章节 {key}'
+            if self.reader:
+                require(key != 'book-contents', 'book-contents 为目录保留，请更换章节 ID')
+            items = self.reader.expand(c) if self.reader else c['blocks']
+            for j,block in enumerate(items,1):
                 self.location = f'章节 {key} 第 {j} 块'
                 if isinstance(block,str):
                     block={'p':block}
@@ -303,6 +314,17 @@ class Book:
         parts['css']=(HERE/'theme.css').read_text(encoding='utf-8-sig')
         parts['js']=(HERE/'reader.js').read_text(encoding='utf-8-sig')
         template=(HERE/'page.html').read_text(encoding='utf-8-sig')
+        parts['fallback'] = parts['lightbox'] = ''
+        if self.reader:
+            parts['fallback'] = ('<noscript><style>#find,#mode,#menu,#side,.menus,.copy,.pager,.toc{display:none!important}'
+                                 '#layout,#reader,.chapter,.answers{display:block!important}'
+                                 '.shot button{cursor:default}</style></noscript>')
+            if self.reader.count:
+                parts['css'] += '\n' + (HERE/'images.css').read_text(encoding='utf-8-sig')
+                parts['js'] += '\n' + (HERE/'images.js').read_text(encoding='utf-8-sig')
+                parts['lightbox'] = ('<dialog id="picture" aria-label="查看配图"><form method="dialog">'
+                                     '<span>点图切换原始大小</span><button>关闭</button></form>'
+                                     '<div><img alt=""></div></dialog>')
         return re.sub(r'@@(\w+)@@',lambda m:parts[m[1]],template)
 
 
@@ -313,31 +335,27 @@ def main():
     p.add_argument('out',type=Path)
     p.add_argument('--embed',action='store_true',help='Include reviewed source ranges in the HTML')
     p.add_argument('--notice',type=Path,help='UTF-8 attribution or license text')
-    p.add_argument('--check',action='store_true',help='Check inputs without writing output')
+    p.add_argument('--reader', action='store_true', help='Export readable Markdown and local figures alongside HTML')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--check',action='store_true',help='Check inputs without writing output')
+    mode.add_argument('--verify',action='store_true',help='Verify existing files and the archive without writing')
     a=p.parse_args()
     book=None
     try:
         data=json.loads(a.outline.read_text(encoding='utf-8-sig'))
         require(isinstance(data,dict),'顶层需要 JSON 对象')
         require(a.root.is_dir(),'源码根目录不存在')
-        book=Book(data,a.root.resolve(),a.embed)
+        book=Book(data,a.root.resolve(),a.embed,a.reader)
         notice=a.notice.read_text(encoding='utf-8-sig') if a.notice else ''
-        page=book.render(notice).encode('utf-8')
+        page=book.render(notice)
+        public, contents = delivery.outputs(book, page, notice)
         for msg in book.warnings:
             print('提示：'+msg,file=sys.stderr)
         if not a.check:
-            a.out.mkdir(parents=True,exist_ok=True)
-            (a.out/'index.html').write_bytes(page)
-            index=dict(revision=data.get('revision'),embedded=a.embed,edges=book.edges,chapters=[
-                dict(id=k,title=c['title'],offline='index.html#c-'+k) for k,c in book.ids.items()],references=book.refs)
-            with zipfile.ZipFile(a.out/'guide.zip','w',zipfile.ZIP_DEFLATED) as z:
-                z.writestr('index.html',page)
-                for name,obj in [('guide',data),('agent-map',index)]:
-                    z.writestr(name+'.json',json.dumps(obj,ensure_ascii=False,indent=2))
-                if notice:
-                    z.writestr('NOTICE.txt',notice)
-                z.writestr('.nojekyll','')
-        print('OK',len(book.ids),'chapters,',len(book.refs),'references,',len(book.warnings),'suggestions')
+            book.location = '校验成品' if a.verify else '写入成品'
+            delivery.deliver(a.out, public, contents, a.verify)
+        print('OK',len(book.ids),'chapters,',len(book.refs),'references,',len(book.warnings),'suggestions',
+              'checked' if a.check else 'verified' if a.verify else 'built')
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as err:
         p.error(f'{book.location if book else "输入"}：{err}')
 

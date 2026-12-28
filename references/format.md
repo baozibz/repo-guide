@@ -3,8 +3,15 @@
 样式、定位链接、目录、搜索和交互由生成器生成。写 JSON 即可。若模型不擅长格式，优先复制 [示例](example.json) 改值，用短句和简单块完成任务。示例基于本 Skill 自己的 build.py，可以在 Skill 根目录用命令验证。
 
 ```sh
-python -X utf8 scripts/build.py references/example.json . "<新目录>"
+python -B -X utf8 scripts/build.py references/example.json . "<新目录>" --reader
 ```
+
+## 构建模式
+
+- 新书册用 `--reader`。输出目录包含完整正文 README.md、独立 index.html、guide.zip，有配图时另有 images/。Markdown 用可跳转的文字路径补充关系图，用静态表列全交互条件。HTML 支持图片放大、搜索和章节跳转。ZIP 内还包含原始 guide.json、agent-map.json 和 .nojekyll。重建仍需对应源码和原始图片。
+- 省略 `--reader` 沿用原来的 HTML 与 ZIP 输出，供已有二次处理脚本使用。不要在这种模式下使用新增的 image 块。已有项目自定义的 figures 字段仍可由其原脚本处理。
+- `--check` 只检查大纲和渲染。`--verify` 校验同样参数构建的成品，不能与 `--check` 同时传入。首次构建使用独立目录。阅读版遇到已有的非生成 README.md 会停止，避免覆盖手写正文。
+- 原始大纲中的额外字段也会进入压缩包。不要保留私密备注或凭据。默认不附带完整源代码。可选 `--embed` 只在 HTML 中展示经过审核的引用范围，Markdown 仍保留路径和核验短词。
 
 ## 最小可用结构
 
@@ -47,6 +54,27 @@ python -X utf8 scripts/build.py references/example.json . "<新目录>"
 
 项目元数据可加 repository（HTTPS 仓库首页）、revision（完整提交）、blob（对应该提交和传入源码根的 GitHub 文件前缀，例如 https://github.com/owner/repo/blob/完整提交）。有本地改动或无法确认时省略 blob。没有真实 URL 不要虚构。
 
+阅读版中，GitHub 的 blob 必须指向和 revision 相同的完整提交，可以带源码根目录对应的子路径。没有可确认的版本时，可以仅保留本地定位。chapter id 中的 `book-contents` 保留给阅读目录。
+
+## 本地配图
+
+阅读版在需要的位置插入 image 块。图片必须在源码根中，路径用正斜杠。支持 PNG 和 JPEG，文件名可含空格。宽度为可选正整数，默认 760 像素，窄屏自动缩小。
+
+```json
+{
+  "image": {
+    "path": "docs/screens/task.png",
+    "alt": "第二项任务显示仍在等待第一项完成",
+    "caption": "观察待处理行里的前置进度。第一项完成后再看认领按钮。",
+    "width": 640
+  }
+}
+```
+
+alt 描述画面，caption 告诉读者观察什么和怎样判断。生成器把图片嵌入 HTML，并在 images/ 中写入以内容摘要命名的副本给 Markdown 使用。输出目录按书册独立管理，更新时不要把旧目录中废弃的图片一起发布。
+
+若需兼容已按小节配图的项目，可在章节的 figures 数组中使用同样的对象，并加 heading 指向该章唯一的 h3 标题。也兼容用 `"image":"task"` 表示 `assets/guide/task.png`。同一张插图只需选择一种写法。
+
 ## 每个内容块只放一个键
 
 - 正文用字符串或 {"p":"正文"}，小节用 {"h3":"问题"}。不手写章号。
@@ -57,7 +85,7 @@ python -X utf8 scripts/build.py references/example.json . "<新目录>"
 - {"source":["src/task.ts",10,18,"pending"]}。UTF-8 文件相对路径用 /，起止行从 1 开始且含两端，短词必须是范围内的连续原文。默认导出路径和短词，--embed 才把整个范围放入网页。选范围时检查是否含密钥、个人资料、许可受限内容。
 - {"trace":[["dispatch","run","当任务就绪，传入当前 task。",["src/task.ts",10,18,"run(task)"]]]}。每步依次为起点、终点、触发条件与变化、证据四元组。只填已核对的静态边，事件、注册或异步投递注明关系。每步自动编号并生成 agent-map.json 的 edges 与引用。若需要实现侧的第二处证据，紧跟 source。简单模式可用 flow 加 source。
 - {"flow":[["读取","加载任务","start"],["写入","提交结果","finish"]]}。适合 2–4 步，点击跳章。描述控制在两行内。
-- graph 的值为 [列数组,边数组]。每列是若干 [节点名,短标签,章节id]。边为 [起点名,终点名]，从左往右相邻列。图例必须明确箭头表示调用、依赖还是先后。回路另列状态表。下面首列一个节点，第二列两个节点。
+- graph 的值为 [列数组,边数组]。每列是若干 [内部标识,可见短标签,章节id]。读者只看到第二项，需展示的路径或动作要写在短标签中。边为 [起点标识,终点标识]，从左往右相邻列。说明箭头表示调用、依赖还是先后。回路另列状态表。下面首列一个节点，第二列两个节点。
 
 ```json
 {

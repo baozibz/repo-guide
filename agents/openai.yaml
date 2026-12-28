@@ -1,4 +1,4 @@
 interface:
   display_name: "源码图解指南"
-  short_description: "从项目源码提炼可追溯的技术讲解与复刻指南，导出离线 HTML 和 Agent 索引"
-  default_prompt: "使用 $repo-guide 分析当前仓库，生成带源码跳转的离线中文技术指南。"
+  short_description: "从真实用例讲透源码与适配差异，生成带图解、源码定位和验收步骤的中文手册"
+  default_prompt: "使用 $repo-guide 从一个实际操作出发，讲清当前仓库的实现和边界，生成可直接阅读的中文图解手册并验证交付文件。"
