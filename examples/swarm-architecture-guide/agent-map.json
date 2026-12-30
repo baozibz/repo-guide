@@ -1,0 +1,555 @@
+{
+  "revision": null,
+  "embedded": false,
+  "edges": [
+    {
+      "chapter": "openai-swarm",
+      "origin": "run",
+      "target": "get_chat_completion",
+      "condition": "循环开始，带上当前角色、消息和记录。",
+      "reference": 2,
+      "basis": "static"
+    },
+    {
+      "chapter": "openai-swarm",
+      "origin": "get_chat_completion",
+      "target": "模型请求",
+      "condition": "用当前角色的指令拼接历史，把函数转成工具定义并隐藏现场参数后发出请求。",
+      "reference": 3,
+      "basis": "static"
+    },
+    {
+      "chapter": "openai-swarm",
+      "origin": "run",
+      "target": "handle_tool_calls",
+      "condition": "消息先入历史。没有工具调用或禁用执行就停，否则交出本批调用。",
+      "reference": 4,
+      "basis": "static"
+    },
+    {
+      "chapter": "openai-swarm",
+      "origin": "handle_tool_calls",
+      "target": "handle_function_result",
+      "condition": "按名称取函数，需要现场参数时由本地填入，再把函数返回值交给转换函数。",
+      "reference": 5,
+      "basis": "static"
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "origin": "更新请求",
+      "target": "journal.transact",
+      "condition": "按根标识进入操作，重新读当前卡。",
+      "reference": 26,
+      "basis": "static"
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "origin": "transact",
+      "target": "排队的操作",
+      "condition": "接在同一根的上一次操作之后执行。",
+      "reference": 27,
+      "basis": "static"
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "origin": "通过检查",
+      "target": "appendAndFlush",
+      "condition": "版本加一，验证依赖图并复查调用者，再写快照。",
+      "reference": 28,
+      "basis": "static"
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "origin": "Lead 会话",
+      "target": "持久化服务",
+      "condition": "先追加再请求确认，失败时报告持久化未确认。",
+      "reference": 29,
+      "basis": "static"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "swarm-overview",
+      "title": "一分钟看懂：单人单线、多窗口和 Swarm 蜂群到底差在哪？",
+      "offline": "index.html#c-swarm-overview"
+    },
+    {
+      "id": "openai-swarm",
+      "title": "OpenAI Swarm 用一百多行代码怎么实现“换人接话”？",
+      "offline": "index.html#c-openai-swarm"
+    },
+    {
+      "id": "dsh-agent-team",
+      "title": "DeepSeek Harness 怎么用“共享任务板 + 并发上限”管住一群子代理？",
+      "offline": "index.html#c-dsh-agent-team"
+    },
+    {
+      "id": "antigravity-swarm",
+      "title": "Antigravity /swarm 的公告板、频道与“防止全员睡着”怎么运作？",
+      "offline": "index.html#c-antigravity-swarm"
+    },
+    {
+      "id": "kimi-parl",
+      "title": "Kimi Agent Swarm 凭什么敢同时放出一百多个子代理？",
+      "offline": "index.html#c-kimi-parl"
+    },
+    {
+      "id": "concurrency-pitfalls",
+      "title": "多 Agent 一并行，最容易撞上哪五个坑？各家怎么解？",
+      "offline": "index.html#c-concurrency-pitfalls"
+    },
+    {
+      "id": "choose-swarm",
+      "title": "什么时候用单 Agent，什么时候上 Swarm？最小可复刻蓝图",
+      "offline": "index.html#c-choose-swarm"
+    },
+    {
+      "id": "evidence-boundaries",
+      "title": "来源快照、验证层级与排障速查",
+      "offline": "index.html#c-evidence-boundaries"
+    }
+  ],
+  "references": [
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 231,
+      "end": 252,
+      "needle": "return self.run_and_stream(",
+      "offline": "index.html#ref-1",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 252,
+      "end": 267,
+      "needle": "agent=active_agent",
+      "offline": "index.html#ref-2",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 41,
+      "end": 69,
+      "needle": "self.client.chat.completions.create",
+      "offline": "index.html#ref-3",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 268,
+      "end": 282,
+      "needle": "if not message.tool_calls or not execute_tools",
+      "offline": "index.html#ref-4",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 114,
+      "end": 124,
+      "needle": "self.handle_function_result(raw_result, debug",
+      "offline": "index.html#ref-5",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/types.py",
+      "start": 14,
+      "end": 20,
+      "needle": "parallel_tool_calls: bool = True",
+      "offline": "index.html#ref-6",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/util.py",
+      "start": 54,
+      "end": 85,
+      "needle": "signature = inspect.signature(func)",
+      "offline": "index.html#ref-7",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 71,
+      "end": 83,
+      "needle": "case Agent() as agent:",
+      "offline": "index.html#ref-8",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/types.py",
+      "start": 29,
+      "end": 41,
+      "needle": "agent: Optional[Agent] = None",
+      "offline": "index.html#ref-9",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 96,
+      "end": 113,
+      "needle": "for tool_call in tool_calls:",
+      "offline": "index.html#ref-10",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 124,
+      "end": 137,
+      "needle": "partial_response.agent = result.agent",
+      "offline": "index.html#ref-11",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/core.py",
+      "start": 280,
+      "end": 292,
+      "needle": "active_agent = partial_response.agent",
+      "offline": "index.html#ref-12",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/swarm/types.py",
+      "start": 23,
+      "end": 26,
+      "needle": "class Response",
+      "offline": "index.html#ref-13",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/README.md",
+      "start": 139,
+      "end": 139,
+      "needle": "updated state",
+      "offline": "index.html#ref-14",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/README.md",
+      "start": 3,
+      "end": 8,
+      "needle": "production-ready evolution of Swarm",
+      "offline": "index.html#ref-15",
+      "url": ""
+    },
+    {
+      "chapter": "openai-swarm",
+      "path": "openai-swarm/tests/test_core.py",
+      "start": 138,
+      "end": 145,
+      "needle": "assert response.agent == agent2",
+      "offline": "index.html#ref-16",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/README.md",
+      "start": 12,
+      "end": 12,
+      "needle": "Members share one checkout.",
+      "offline": "index.html#ref-17",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/README.md",
+      "start": 34,
+      "end": 38,
+      "needle": "automatically release task owners",
+      "offline": "index.html#ref-18",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/README.md",
+      "start": 56,
+      "end": 57,
+      "needle": "Maximum non-deleted tasks",
+      "offline": "index.html#ref-19",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/README.md",
+      "start": 30,
+      "end": 30,
+      "needle": "resuming a Session never applies the default",
+      "offline": "index.html#ref-20",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-board.ts",
+      "start": 57,
+      "end": 63,
+      "needle": "active >= this.maxTasks",
+      "offline": "index.html#ref-21",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/index.ts",
+      "start": 50,
+      "end": 54,
+      "needle": "defaultEnabled: z.boolean().default(false)",
+      "offline": "index.html#ref-22",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/index.ts",
+      "start": 35,
+      "end": 35,
+      "needle": "DEFAULT_MAX_TASKS = 256",
+      "offline": "index.html#ref-23",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-board.ts",
+      "start": 124,
+      "end": 135,
+      "needle": "current.revision !== request.expectedRevision",
+      "offline": "index.html#ref-24",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/error.ts",
+      "start": 5,
+      "end": 10,
+      "needle": "super(message, code, options)",
+      "offline": "index.html#ref-25",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-board.ts",
+      "start": 124,
+      "end": 129,
+      "needle": "this.journal.transact(root.id",
+      "offline": "index.html#ref-26",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/journal.ts",
+      "start": 45,
+      "end": 54,
+      "needle": "prior.then(operation, operation)",
+      "offline": "index.html#ref-27",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-board.ts",
+      "start": 222,
+      "end": 231,
+      "needle": "await this.journal.appendAndFlush(root, task)",
+      "offline": "index.html#ref-28",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/journal.ts",
+      "start": 63,
+      "end": 74,
+      "needle": "TEAM_TASK_PERSISTENCE_UNCONFIRMED",
+      "offline": "index.html#ref-29",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-graph.ts",
+      "start": 36,
+      "end": 50,
+      "needle": "repeats blocker",
+      "offline": "index.html#ref-30",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-graph.ts",
+      "start": 54,
+      "end": 65,
+      "needle": "task dependency cycle",
+      "offline": "index.html#ref-31",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-view.ts",
+      "start": 22,
+      "end": 24,
+      "needle": "task.blockedBy.every",
+      "offline": "index.html#ref-32",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-board.ts",
+      "start": 143,
+      "end": 156,
+      "needle": "TEAM_TASK_BLOCKED",
+      "offline": "index.html#ref-33",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/src/task-view.ts",
+      "start": 36,
+      "end": 45,
+      "needle": "warnings.add",
+      "offline": "index.html#ref-34",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/team/agent-team/README.md",
+      "start": 77,
+      "end": 77,
+      "needle": "Warnings never block operations",
+      "offline": "index.html#ref-35",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/src/index.ts",
+      "start": 172,
+      "end": 175,
+      "needle": "default(8)",
+      "offline": "index.html#ref-36",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/README.md",
+      "start": 49,
+      "end": 49,
+      "needle": "permits direct children only",
+      "offline": "index.html#ref-37",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/src/manager.ts",
+      "start": 924,
+      "end": 933,
+      "needle": "this.rootPool(inputs.root).reserve",
+      "offline": "index.html#ref-38",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/src/activation.ts",
+      "start": 28,
+      "end": 39,
+      "needle": "ACTIVATION_LIMIT_REACHED",
+      "offline": "index.html#ref-39",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/README.md",
+      "start": 53,
+      "end": 59,
+      "needle": "Admission does not queue",
+      "offline": "index.html#ref-40",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/src/manager.ts",
+      "start": 621,
+      "end": 630,
+      "needle": "this.deliverToMember(root, targetId",
+      "offline": "index.html#ref-41",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/src/manager.ts",
+      "start": 1073,
+      "end": 1080,
+      "needle": "resumeSessionId: childId",
+      "offline": "index.html#ref-42",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/README.md",
+      "start": 91,
+      "end": 91,
+      "needle": "Only the cold target resumes",
+      "offline": "index.html#ref-43",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "deepseek-harness/packages/subagent/subagent/README.md",
+      "start": 63,
+      "end": 63,
+      "needle": "Cold resume requires persistence",
+      "offline": "index.html#ref-44",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "dsh-superagent-prototype/README.md",
+      "start": 3,
+      "end": 7,
+      "needle": "its own agent session and directory",
+      "offline": "index.html#ref-45",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "dsh-superagent-prototype/src/executor/dsh.ts",
+      "start": 96,
+      "end": 110,
+      "needle": "directory: join(executionRoot",
+      "offline": "index.html#ref-46",
+      "url": ""
+    },
+    {
+      "chapter": "dsh-agent-team",
+      "path": "dsh-superagent-prototype/docs/003-execution.md",
+      "start": 51,
+      "end": 53,
+      "needle": "Without a prepare command",
+      "offline": "index.html#ref-47",
+      "url": ""
+    },
+    {
+      "chapter": "evidence-boundaries",
+      "path": "openai-swarm/tests/test_core.py",
+      "start": 141,
+      "end": 145,
+      "needle": "response.agent == agent2",
+      "offline": "index.html#ref-48",
+      "url": ""
+    },
+    {
+      "chapter": "evidence-boundaries",
+      "path": "deepseek-harness/packages/team/agent-team/tests/team.spec.ts",
+      "start": 583,
+      "end": 587,
+      "needle": "TEAM_TASK_STALE_REVISION",
+      "offline": "index.html#ref-49",
+      "url": ""
+    }
+  ]
+}

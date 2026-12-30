@@ -50,6 +50,16 @@
 
 [![Dot、Grok Bot 与 Claude Projects 指南首页：为什么都在告别多窗口对话？](examples/dot-grok-bot-guide/preview.png)](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dot-grok-bot-guide/index.html)
 
+### Swarm 多智能体集群原理
+
+8 章 · 6 张高清原理图 · 49 处源码引用 · 15 张表
+
+手机上连点两次保存，为什么多出一笔订单？跟着小林排查重复下单问题，看智能体如何交接、分工和互相等待。指南通过本地源码核对 OpenAI Swarm（[`openai/swarm@6af0b4ca`](https://github.com/openai/swarm/tree/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22)）和 DeepSeek Harness 团队蜂群（[`deepseek-harness@c66d0951`](https://github.com/deepseek-ai/deepseek-harness/tree/c66d0951286d8351e85186dc50d660ae2703ba4c)）的实现。Antigravity `/swarm` 依据内置规范说明，Kimi K2.5 PARL 依据公开资料，两者均未通过本地源码核实。
+
+**[HTML 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/swarm-architecture-guide/index.html)** · **[ZIP 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/swarm-architecture-guide.zip)** · [在线阅读 README](examples/swarm-architecture-guide/README.md) · [示例目录](examples/swarm-architecture-guide/)
+
+[![Swarm 多智能体集群原理指南首页：手机上连点两次保存，为什么多出一笔订单？](examples/swarm-architecture-guide/preview.png)](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/swarm-architecture-guide/index.html)
+
 ## 安装与使用
 
 将本仓库克隆到 Codex 的 skills 目录。若同名目录已存在，请先核对本地修改。
