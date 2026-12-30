@@ -38,8 +38,8 @@
               "遇到 source 块时复核原文。",
               [
                 "scripts/build.py",
-                223,
-                225,
+                232,
+                233,
                 "self.source(value)"
               ]
             ],
@@ -71,8 +71,8 @@
         {
           "source": [
             "scripts/build.py",
-            350,
-            357,
+            367,
+            374,
             "delivery.deliver("
           ]
         },

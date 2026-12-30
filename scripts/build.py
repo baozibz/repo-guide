@@ -168,7 +168,11 @@ class Book:
     def block(self, key, value):
         self.block_types.add(key)
         if key == 'p':
-            return '<p>'+inline(value)+'</p>'
+            paragraph = inline(value)
+            length = len(value.replace('`', ''))
+            if length > 280:
+                self.warnings.append(f'{self.current} 存在较长段落（{length} 字），建议拆成短段并先给结论')
+            return '<p>'+paragraph+'</p>'
         if key == 'h3':
             self.headings += 1
             anchor = f's-{self.current}-{self.headings}'
@@ -203,11 +207,16 @@ class Book:
                              +inline(guard)+'</p>'+evidence+'</li>')
             return '<ol class="trace">'+''.join(steps)+'</ol>'
         if key == 'table':
-            require(isinstance(value,list) and len(value)>=2 and value[0], '表格需要表头和数据')
+            require(isinstance(value, list) and len(value) >= 2 and isinstance(value[0], list) and len(value[0]) >= 2,
+                    '表格至少需要 2 列，且包含表头和至少一行数据（请勿将多列表格拍扁成单列数组）')
+            require(all(isinstance(cell, str) and cell.strip() for cell in value[0]), '表头单元格必须是非空文本')
+            cols = len(value[0])
+            if cols >= 6:
+                self.warnings.append(f'{self.current} 存在 {cols} 列宽表，建议拆表或精简列数以改善窄屏阅读')
             rows = []
             for i,row in enumerate(value):
                 t = 'td' if i else 'th'
-                shape(row,len(value[0]))
+                shape(row, cols)
                 cells = ''.join(f'<{t}>{inline(str(cell)) if cell!="" else ""}</{t}>' for cell in row)
                 rows.append('<tr>'+cells+'</tr>')
             return '<div class="scroll"><table><thead>'+rows[0]+'</thead><tbody>'+''.join(rows[1:])+'</tbody></table></div>'
@@ -251,12 +260,20 @@ class Book:
             if self.reader:
                 require(key != 'book-contents', 'book-contents 为目录保留，请更换章节 ID')
             items = self.reader.expand(c) if self.reader else c['blocks']
+            run = 0
             for j,block in enumerate(items,1):
                 self.location = f'章节 {key} 第 {j} 块'
                 if isinstance(block,str):
                     block={'p':block}
                 require(isinstance(block,dict) and len(block)==1,'每个块只能有一个键')
-                blocks.append(self.block(*next(iter(block.items()))))
+                kind, value = next(iter(block.items()))
+                blocks.append(self.block(kind, value))
+                if kind == 'source':
+                    run += 1
+                if kind != 'source' or j == len(items):
+                    if run >= 4:
+                        self.warnings.append(f'{key} 连续出现 {run} 条 source 定位，建议合并相近行号或穿插人话解释，避免打断阅读')
+                    run = 0
             if not self.headings and len(blocks)>8:
                 self.warnings.append(f'{key} 内容较长，建议用 h3 分节')
             top = f'<a href="#c-{key}">{txt(c["title"])}</a>'

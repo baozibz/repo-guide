@@ -66,6 +66,16 @@ python -B -X utf8 scripts/build.py references/example.json . out/demo --reader -
 
 直接阅读 `out/demo/README.md`，或用浏览器打开 `out/demo/index.html`。若要分享 Markdown，请同时保留生成的 `images/` 目录。若拿到的是 `guide.zip`，先解压，再打开其中的网页。
 
+表格至少要有两列、非空表头和一行数据。连续 4 条及以上 `source`、6 列及以上宽表、去掉反引号后超过 280 字的段落只触发可读性提示，不阻断构建。
+
+跨仓库对照用公共父目录作源码根，省略 `blob`，在 `scope` 中逐仓列出完整提交。闭源章节用 `warn` 说明无本地源码，仅附官方或已核实的 HTTPS 链接。详见[大纲格式](references/format.md)。
+
+在仓库根目录运行标准库自测，临时产物会自动清理。
+
+```sh
+python -B -X utf8 -m unittest scripts/test_build.py -v
+```
+
 ### 复现沙箱指南
 
 下例假定相邻目录 `../deepseek-harness` 是已可信检出的上述固定提交。在本仓库根目录运行以下命令。这个示例经核对后允许嵌入引用范围，其他项目请先检查许可、敏感数据和分享范围。
