@@ -28,6 +28,28 @@
 - [verify.mjs](examples/deepseek-harness-sandbox/verify.mjs) 和 [results.json](examples/deepseek-harness-sandbox/results.json) 是本例的复核脚本与 31 项函数级检查记录。部分输入与审批回调为模拟数据，未运行上游完整测试套件或真实系统级沙箱。
 - [NOTICE.txt](examples/deepseek-harness-sandbox/NOTICE.txt) 是示例引用的 DeepSeek Harness 源码许可。示例为独立解读，非上游官方文档。
 
+## 更多图解示例
+
+### DeepSeek Harness Superagent
+
+8 章 · 8 张高清原理图 · 9 个代码块 · 85 处源码定位
+
+从一条 PR 评论出发，追踪助手如何检查权限、运行测试，并在中断后继续回复。基于 [`deepseek-ai/dsh-superagent-prototype@8c32a9dc`](https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4)。
+
+**[HTML 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dsh-superagent-guide/index.html)** · **[ZIP 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dsh-superagent-guide.zip)** · [在线阅读 README](examples/dsh-superagent-guide/README.md) · [示例目录](examples/dsh-superagent-guide/)
+
+[![DeepSeek Harness Superagent 指南首页：谁来修好空列表崩溃？](examples/dsh-superagent-guide/preview.png)](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dsh-superagent-guide/index.html)
+
+### Dot、Grok Bot 与 Claude Projects
+
+9 章 · 8 张高清原理图 · 8 个代码块 · 92 处源码定位
+
+一句“先查原因，等我确认再修”传给多个助手后，谁负责转达，谁有权改代码？指南对照 `dsh-dot-plugin`、`dsh-plugin-dot`、`grok-ship` 和 `rakazo` 四个开源仓库的快照。Claude Projects 为闭源产品，相关章节仅依据公开资料与社区拆解整理，无本地源码。
+
+**[HTML 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dot-grok-bot-guide/index.html)** · **[ZIP 下载](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dot-grok-bot-guide.zip)** · [在线阅读 README](examples/dot-grok-bot-guide/README.md) · [示例目录](examples/dot-grok-bot-guide/)
+
+[![Dot、Grok Bot 与 Claude Projects 指南首页：为什么都在告别多窗口对话？](examples/dot-grok-bot-guide/preview.png)](https://github.com/baozibz/repo-guide/raw/refs/heads/main/examples/dot-grok-bot-guide/index.html)
+
 ## 安装与使用
 
 将本仓库克隆到 Codex 的 skills 目录。若同名目录已存在，请先核对本地修改。

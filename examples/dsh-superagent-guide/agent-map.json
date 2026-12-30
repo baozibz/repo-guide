@@ -1,0 +1,975 @@
+{
+  "revision": "8c32a9dc5d72c033816c6a8110b37f40cf94fba4",
+  "embedded": false,
+  "edges": [
+    {
+      "chapter": "quick-start",
+      "origin": "主会话路由",
+      "target": "Engine.decide",
+      "condition": "前台同意接单，用标题写清这次具体做什么。",
+      "reference": 2,
+      "basis": "static"
+    },
+    {
+      "chapter": "quick-start",
+      "origin": "Engine.decide",
+      "target": "Evals.decide",
+      "condition": "把这一笔变更放在一起处理，重新核对小林的来信。",
+      "reference": 3,
+      "basis": "static"
+    },
+    {
+      "chapter": "quick-start",
+      "origin": "Evals.accept",
+      "target": "Tickets.create",
+      "condition": "先记下决定，再用这次评估的编号生成工单。",
+      "reference": 4,
+      "basis": "static"
+    },
+    {
+      "chapter": "quick-start",
+      "origin": "Tickets.create",
+      "target": "Executor.start",
+      "condition": "记下第一次派工，订阅后续讨论，按需安排确认回信。",
+      "reference": 5,
+      "basis": "static"
+    },
+    {
+      "chapter": "quick-start",
+      "origin": "Executor.start",
+      "target": "launch 队列",
+      "condition": "把派工编号放入启动队列，等待空位。",
+      "reference": 6,
+      "basis": "static"
+    },
+    {
+      "chapter": "sources-intake",
+      "origin": "订阅集合",
+      "target": "工单输入",
+      "condition": "同一张单走几条路收到来信，都只按工单号和来件号记一份。",
+      "reference": 19,
+      "basis": "static"
+    },
+    {
+      "chapter": "sources-intake",
+      "origin": "Intake",
+      "target": "评估队列",
+      "condition": "记下谁负责、谁只作参考。没人负责才排队评估，再试着唤醒有关工单。",
+      "reference": 20,
+      "basis": "static"
+    },
+    {
+      "chapter": "sources-intake",
+      "origin": "Worker 交回",
+      "target": "handBack",
+      "condition": "超出范围时，先查这张单是否收过、有没有交回过。",
+      "reference": 21,
+      "basis": "static"
+    },
+    {
+      "chapter": "sources-intake",
+      "origin": "handBack",
+      "target": "评估队列",
+      "condition": "记下交回理由，最后一个负责人交回时才重新排队。",
+      "reference": 22,
+      "basis": "static"
+    },
+    {
+      "chapter": "core-engine",
+      "origin": "Engine.receive",
+      "target": "Intake.receive",
+      "condition": "把收到的消息和它的去向一起记好。",
+      "reference": 34,
+      "basis": "static"
+    },
+    {
+      "chapter": "core-engine",
+      "origin": "周期扫描",
+      "target": "Evals.start",
+      "condition": "这段讨论有新消息，而且没人正在评估，才开始下一批。",
+      "reference": 35,
+      "basis": "static"
+    },
+    {
+      "chapter": "core-engine",
+      "origin": "Evals.start",
+      "target": "Assessor.request",
+      "condition": "优先挑授权强的，同等强度选新消息。先记好这一批，再请前台判断。",
+      "reference": 36,
+      "basis": "static"
+    },
+    {
+      "chapter": "core-engine",
+      "origin": "MasterAssessor",
+      "target": "assessment",
+      "condition": "按评估编号记下一件待办，稍后才准备给前台看的材料。",
+      "reference": 37,
+      "basis": "static"
+    },
+    {
+      "chapter": "executor-background",
+      "origin": "Runtime 启动",
+      "target": "resume",
+      "condition": "请执行器检查还没结单的工作。",
+      "reference": 61,
+      "basis": "static"
+    },
+    {
+      "chapter": "executor-background",
+      "origin": "resume",
+      "target": "assignmentInterrupted",
+      "condition": "按创建时间逐张检查。保留收件箱，停掉残留工作。排队中又没在等人的，重新排队。",
+      "reference": 62,
+      "basis": "static"
+    },
+    {
+      "chapter": "executor-background",
+      "origin": "Assignments.interrupted",
+      "target": "重开或补投",
+      "condition": "稳定报告之后没再收到新任务，就沿用报告并补交未读消息。否则带着恢复说明重新派工。",
+      "reference": 63,
+      "basis": "static"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "origin": "Outbox.send",
+      "target": "持久队列",
+      "condition": "只有首次登记回执成功，才在同一笔操作里排入回信。",
+      "reference": 71,
+      "basis": "static"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "origin": "reply 处理器",
+      "target": "渠道",
+      "condition": "重查待发状态、先后顺序和渠道许可。渠道永久失效就记下原因。",
+      "reference": 72,
+      "basis": "static"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "origin": "GitHub 分支",
+      "target": "查评论再发送",
+      "condition": "查自己发过的评论，有要求时还要核对回复对象。找到对应暗记就算发过。",
+      "reference": 73,
+      "basis": "static"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "origin": "飞书分支",
+      "target": "话题回复",
+      "condition": "回复原话题时附上固定消息号，方便飞书认出重试。",
+      "reference": 74,
+      "basis": "static"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "quick-start",
+      "title": "一分钟看懂全貌，前台为什么不能去炒菜？",
+      "offline": "index.html#c-quick-start"
+    },
+    {
+      "id": "sources-intake",
+      "title": "同一条评论收了两遍，会不会开两张单？",
+      "offline": "index.html#c-sources-intake"
+    },
+    {
+      "id": "policy-admission",
+      "title": "谁有权让助手开工，改了规则还算数吗？",
+      "offline": "index.html#c-policy-admission"
+    },
+    {
+      "id": "core-engine",
+      "title": "工单停在哪一步，为什么还在等我？",
+      "offline": "index.html#c-core-engine"
+    },
+    {
+      "id": "runtime-sessions",
+      "title": "测试还在跑，谁来接小林的下一句话？",
+      "offline": "index.html#c-runtime-sessions"
+    },
+    {
+      "id": "executor-background",
+      "title": "只留一个工作位，怎么会有两个助手在忙？",
+      "offline": "index.html#c-executor-background"
+    },
+    {
+      "id": "persistence-outbox",
+      "title": "回复发到一半断电，醒来还要再发吗？",
+      "offline": "index.html#c-persistence-outbox"
+    },
+    {
+      "id": "verification-limits",
+      "title": "小林没收到回复，从哪里开始查？",
+      "offline": "index.html#c-verification-limits"
+    }
+  ],
+  "references": [
+    {
+      "chapter": "quick-start",
+      "path": "src/policy.ts",
+      "start": 171,
+      "end": 204,
+      "needle": "machineGate",
+      "offline": "index.html#ref-1",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts#L171-L204"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "src/app/tools/main.ts",
+      "start": 96,
+      "end": 100,
+      "needle": "explicitRouted",
+      "offline": "index.html#ref-2",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/tools/main.ts#L96-L100"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "src/core/engine.ts",
+      "start": 98,
+      "end": 100,
+      "needle": "this.evals.decide",
+      "offline": "index.html#ref-3",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/engine.ts#L98-L100"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "src/core/evals.ts",
+      "start": 308,
+      "end": 315,
+      "needle": "this.tickets.create",
+      "offline": "index.html#ref-4",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L308-L315"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "src/core/tickets.ts",
+      "start": 50,
+      "end": 55,
+      "needle": "this.options.executor.start",
+      "offline": "index.html#ref-5",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts#L50-L55"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "src/executor/dsh.ts",
+      "start": 263,
+      "end": 266,
+      "needle": "enqueue('launch'",
+      "offline": "index.html#ref-6",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L263-L266"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "docs/000-philosophy.md",
+      "start": 5,
+      "end": 7,
+      "needle": "human attention",
+      "offline": "index.html#ref-7",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/000-philosophy.md#L5-L7"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "cordis.patch.yml",
+      "start": 46,
+      "end": 74,
+      "needle": "maxTimeoutMs: 5000",
+      "offline": "index.html#ref-8",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/cordis.patch.yml#L46-L74"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "cordis.patch.yml",
+      "start": 146,
+      "end": 172,
+      "needle": "timeoutMs: 5000",
+      "offline": "index.html#ref-9",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/cordis.patch.yml#L146-L172"
+    },
+    {
+      "chapter": "quick-start",
+      "path": "cordis.patch.yml",
+      "start": 103,
+      "end": 111,
+      "needle": "agentPreset: standard",
+      "offline": "index.html#ref-10",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/cordis.patch.yml#L103-L111"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/github.ts",
+      "start": 280,
+      "end": 285,
+      "needle": "await pollNotifications",
+      "offline": "index.html#ref-11",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/github.ts#L280-L285"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/github.ts",
+      "start": 404,
+      "end": 421,
+      "needle": "if (previous)",
+      "offline": "index.html#ref-12",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/github.ts#L404-L421"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/poll.ts",
+      "start": 6,
+      "end": 16,
+      "needle": "Date.parse(started) - 5000",
+      "offline": "index.html#ref-13",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/poll.ts#L6-L16"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/github-trigger.ts",
+      "start": 43,
+      "end": 71,
+      "needle": "isHumanLogin",
+      "offline": "index.html#ref-14",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/github-trigger.ts#L43-L71"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/feishu-trigger.ts",
+      "start": 31,
+      "end": 40,
+      "needle": "feishuTriggerId(event.message_id)",
+      "offline": "index.html#ref-15",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/feishu-trigger.ts#L31-L40"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/feishu.ts",
+      "start": 55,
+      "end": 58,
+      "needle": "chat.listen",
+      "offline": "index.html#ref-16",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/feishu.ts#L55-L58"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/sources/registry.ts",
+      "start": 124,
+      "end": 131,
+      "needle": "source_not_installed",
+      "offline": "index.html#ref-17",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/registry.ts#L124-L131"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/intake.ts",
+      "start": 23,
+      "end": 30,
+      "needle": "duplicate",
+      "offline": "index.html#ref-18",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/intake.ts#L23-L30"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/intake.ts",
+      "start": 42,
+      "end": 51,
+      "needle": "this.tickets.addInput",
+      "offline": "index.html#ref-19",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/intake.ts#L42-L51"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/intake.ts",
+      "start": 53,
+      "end": 59,
+      "needle": "this.queueForEval",
+      "offline": "index.html#ref-20",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/intake.ts#L53-L59"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/evals.ts",
+      "start": 183,
+      "end": 187,
+      "needle": "this.handBack",
+      "offline": "index.html#ref-21",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L183-L187"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/part.ts",
+      "start": 42,
+      "end": 47,
+      "needle": "!this.owners(trigger).length",
+      "offline": "index.html#ref-22",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/part.ts#L42-L47"
+    },
+    {
+      "chapter": "sources-intake",
+      "path": "src/core/model.ts",
+      "start": 75,
+      "end": 86,
+      "needle": "followupOwners",
+      "offline": "index.html#ref-23",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/model.ts#L75-L86"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/admission.ts",
+      "start": 12,
+      "end": 13,
+      "needle": "ADMISSION_DEFAULTS",
+      "offline": "index.html#ref-24",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/admission.ts#L12-L13"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/policy.ts",
+      "start": 83,
+      "end": 86,
+      "needle": "default('observe')",
+      "offline": "index.html#ref-25",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts#L83-L86"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/policy.ts",
+      "start": 171,
+      "end": 210,
+      "needle": "unlistedUnaddressed",
+      "offline": "index.html#ref-26",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts#L171-L210"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "prompts/admission.md",
+      "start": 3,
+      "end": 14,
+      "needle": "unresolved alternatives",
+      "offline": "index.html#ref-27",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/prompts/admission.md#L3-L14"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/policy.ts",
+      "start": 40,
+      "end": 57,
+      "needle": "would_accept",
+      "offline": "index.html#ref-28",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts#L40-L57"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/core/evals.ts",
+      "start": 148,
+      "end": 155,
+      "needle": "admitsInferred",
+      "offline": "index.html#ref-29",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L148-L155"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/core/evals.ts",
+      "start": 284,
+      "end": 288,
+      "needle": "policyChanged",
+      "offline": "index.html#ref-30",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L284-L288"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/policy.ts",
+      "start": 217,
+      "end": 238,
+      "needle": "STRENGTH[admission]",
+      "offline": "index.html#ref-31",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts#L217-L238"
+    },
+    {
+      "chapter": "policy-admission",
+      "path": "src/core/tickets.ts",
+      "start": 252,
+      "end": 266,
+      "needle": "policy.revalidate",
+      "offline": "index.html#ref-32",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts#L252-L266"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/engine.ts",
+      "start": 20,
+      "end": 37,
+      "needle": "synchronous",
+      "offline": "index.html#ref-33",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/engine.ts#L20-L37"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/engine.ts",
+      "start": 45,
+      "end": 48,
+      "needle": "this.intake.receive",
+      "offline": "index.html#ref-34",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/engine.ts#L45-L48"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/engine.ts",
+      "start": 77,
+      "end": 83,
+      "needle": "!thread.evaluating",
+      "offline": "index.html#ref-35",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/engine.ts#L77-L83"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/evals.ts",
+      "start": 111,
+      "end": 118,
+      "needle": "this.options.assessor.request",
+      "offline": "index.html#ref-36",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L111-L118"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/app/assessment.ts",
+      "start": 104,
+      "end": 104,
+      "needle": "enqueue('assessment'",
+      "offline": "index.html#ref-37",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/assessment.ts#L104-L104"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/evals.ts",
+      "start": 35,
+      "end": 67,
+      "needle": "evaluation.pausedAt",
+      "offline": "index.html#ref-38",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L35-L67"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/evals.ts",
+      "start": 271,
+      "end": 279,
+      "needle": "directEval",
+      "offline": "index.html#ref-39",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/evals.ts#L271-L279"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/tickets.ts",
+      "start": 238,
+      "end": 244,
+      "needle": "if (!held)",
+      "offline": "index.html#ref-40",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts#L238-L244"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/stage.ts",
+      "start": 8,
+      "end": 20,
+      "needle": "ticketStage",
+      "offline": "index.html#ref-41",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/stage.ts#L8-L20"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/tickets.ts",
+      "start": 95,
+      "end": 100,
+      "needle": "own.length",
+      "offline": "index.html#ref-42",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts#L95-L100"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/tickets.ts",
+      "start": 294,
+      "end": 307,
+      "needle": "this.queueForEval",
+      "offline": "index.html#ref-43",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts#L294-L307"
+    },
+    {
+      "chapter": "core-engine",
+      "path": "src/core/replies.ts",
+      "start": 44,
+      "end": 47,
+      "needle": "attention-reply",
+      "offline": "index.html#ref-44",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/replies.ts#L44-L47"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/runtime.ts",
+      "start": 90,
+      "end": 94,
+      "needle": "lockSync(machine.stateDir",
+      "offline": "index.html#ref-45",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/runtime.ts#L90-L94"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/runtime.ts",
+      "start": 137,
+      "end": 165,
+      "needle": "this.quiet",
+      "offline": "index.html#ref-46",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/runtime.ts#L137-L165"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/passes.ts",
+      "start": 28,
+      "end": 68,
+      "needle": "2000",
+      "offline": "index.html#ref-47",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/passes.ts#L28-L68"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/sessions.ts",
+      "start": 263,
+      "end": 296,
+      "needle": "tools.restrict",
+      "offline": "index.html#ref-48",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/sessions.ts#L263-L296"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/sessions.ts",
+      "start": 77,
+      "end": 85,
+      "needle": "!routed()",
+      "offline": "index.html#ref-49",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/sessions.ts#L77-L85"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/sessions.ts",
+      "start": 145,
+      "end": 153,
+      "needle": "danger-full-access",
+      "offline": "index.html#ref-50",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/sessions.ts#L145-L153"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/role-models.ts",
+      "start": 14,
+      "end": 20,
+      "needle": "model/selection",
+      "offline": "index.html#ref-51",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/role-models.ts#L14-L20"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/delivery.ts",
+      "start": 16,
+      "end": 23,
+      "needle": "dsh-superagent:${requestId}",
+      "offline": "index.html#ref-52",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/delivery.ts#L16-L23"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/delivery.ts",
+      "start": 31,
+      "end": 55,
+      "needle": "handle.read(offset, 512)",
+      "offline": "index.html#ref-53",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/delivery.ts#L31-L55"
+    },
+    {
+      "chapter": "runtime-sessions",
+      "path": "src/app/delivery.ts",
+      "start": 49,
+      "end": 84,
+      "needle": "agent.inbox.nextTurn",
+      "offline": "index.html#ref-54",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/delivery.ts#L49-L84"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 179,
+      "end": 194,
+      "needle": "by === 'person'",
+      "offline": "index.html#ref-55",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L179-L194"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 29,
+      "end": 32,
+      "needle": "TRANSIENT_TRIES = 3",
+      "offline": "index.html#ref-56",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L29-L32"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 270,
+      "end": 284,
+      "needle": "PrepareFailed",
+      "offline": "index.html#ref-57",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L270-L284"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 614,
+      "end": 630,
+      "needle": "handedOff(before)",
+      "offline": "index.html#ref-58",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L614-L630"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 634,
+      "end": 667,
+      "needle": "killJobs",
+      "offline": "index.html#ref-59",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L634-L667"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/background.ts",
+      "start": 45,
+      "end": 54,
+      "needle": "joins.delete",
+      "offline": "index.html#ref-60",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/background.ts#L45-L54"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/app/runtime.ts",
+      "start": 212,
+      "end": 215,
+      "needle": "this.executor.resume()",
+      "offline": "index.html#ref-61",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/runtime.ts#L212-L215"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/executor/dsh.ts",
+      "start": 524,
+      "end": 536,
+      "needle": "keepInbox: true",
+      "offline": "index.html#ref-62",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L524-L536"
+    },
+    {
+      "chapter": "executor-background",
+      "path": "src/core/assignments.ts",
+      "start": 83,
+      "end": 91,
+      "needle": "RECOVERY_NOTE",
+      "offline": "index.html#ref-63",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/assignments.ts#L83-L91"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/store.ts",
+      "start": 60,
+      "end": 116,
+      "needle": "synchronous=FULL",
+      "offline": "index.html#ref-64",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/store.ts#L60-L116"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/store.ts",
+      "start": 143,
+      "end": 159,
+      "needle": "ROLLBACK TO",
+      "offline": "index.html#ref-65",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/store.ts#L143-L159"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/effects.ts",
+      "start": 11,
+      "end": 24,
+      "needle": "EffectPayloads",
+      "offline": "index.html#ref-66",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts#L11-L24"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/effects.ts",
+      "start": 61,
+      "end": 64,
+      "needle": "generation = generation + 1",
+      "offline": "index.html#ref-67",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts#L61-L64"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/effects.ts",
+      "start": 133,
+      "end": 143,
+      "needle": "generation = ?",
+      "offline": "index.html#ref-68",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts#L133-L143"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/effects.ts",
+      "start": 108,
+      "end": 113,
+      "needle": "ORDER BY seq LIMIT 1",
+      "offline": "index.html#ref-69",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts#L108-L113"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/store.ts",
+      "start": 251,
+      "end": 261,
+      "needle": "IFNULL(effect.attempts, 0)",
+      "offline": "index.html#ref-70",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/store.ts#L251-L261"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/outbox.ts",
+      "start": 24,
+      "end": 31,
+      "needle": "store.receipts.add",
+      "offline": "index.html#ref-71",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/outbox.ts#L24-L31"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/outbox.ts",
+      "start": 41,
+      "end": 50,
+      "needle": "sources.send",
+      "offline": "index.html#ref-72",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/outbox.ts#L41-L50"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/sources/github-channel.ts",
+      "start": 34,
+      "end": 39,
+      "needle": "includes(marker)",
+      "offline": "index.html#ref-73",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/github-channel.ts#L34-L39"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/sources/feishu-channel.ts",
+      "start": 18,
+      "end": 24,
+      "needle": "--idempotency-key",
+      "offline": "index.html#ref-74",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/feishu-channel.ts#L18-L24"
+    },
+    {
+      "chapter": "persistence-outbox",
+      "path": "src/app/store.ts",
+      "start": 284,
+      "end": 287,
+      "needle": "DELETE FROM outbox",
+      "offline": "index.html#ref-75",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/store.ts#L284-L287"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/policy.spec.ts",
+      "start": 153,
+      "end": 160,
+      "needle": "revalidate(mandate)",
+      "offline": "index.html#ref-76",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/policy.spec.ts#L153-L160"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/runtime-concurrency.spec.ts",
+      "start": 483,
+      "end": 495,
+      "needle": "h.subagents.live(child)",
+      "offline": "index.html#ref-77",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/runtime-concurrency.spec.ts#L483-L495"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/runtime-concurrency.spec.ts",
+      "start": 51,
+      "end": 67,
+      "needle": "not.toContain(one.sessionId)",
+      "offline": "index.html#ref-78",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/runtime-concurrency.spec.ts#L51-L67"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/runtime-concurrency.spec.ts",
+      "start": 146,
+      "end": 156,
+      "needle": "maxWorkers: 1",
+      "offline": "index.html#ref-79",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/runtime-concurrency.spec.ts#L146-L156"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/runtime-concurrency.spec.ts",
+      "start": 108,
+      "end": 126,
+      "needle": "effects.pending('launch')",
+      "offline": "index.html#ref-80",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/runtime-concurrency.spec.ts#L108-L126"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/bundle-patch.spec.ts",
+      "start": 33,
+      "end": 39,
+      "needle": "maxWaitTimeoutMs: 5000",
+      "offline": "index.html#ref-81",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/bundle-patch.spec.ts#L33-L39"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/bundle-patch.spec.ts",
+      "start": 55,
+      "end": 67,
+      "needle": "write: false, edit: false",
+      "offline": "index.html#ref-82",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/bundle-patch.spec.ts#L55-L67"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "tests/outbox.spec.ts",
+      "start": 17,
+      "end": 27,
+      "needle": "lark.mock.calls.length",
+      "offline": "index.html#ref-83",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/tests/outbox.spec.ts#L17-L27"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "src/infra/commands.ts",
+      "start": 68,
+      "end": 76,
+      "needle": "await exec(program, args",
+      "offline": "index.html#ref-84",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/infra/commands.ts#L68-L76"
+    },
+    {
+      "chapter": "verification-limits",
+      "path": "docs/007-architecture.md",
+      "start": 277,
+      "end": 286,
+      "needle": "Some generic modules",
+      "offline": "index.html#ref-85",
+      "url": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/007-architecture.md#L277-L286"
+    }
+  ]
+}

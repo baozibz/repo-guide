@@ -1,0 +1,1035 @@
+{
+  "revision": null,
+  "embedded": false,
+  "edges": [
+    {
+      "chapter": "dot-supervisor",
+      "origin": "agent/inbox/claimed",
+      "target": "活动消息",
+      "condition": "确认是这个助手和这条通知后，记下聊天编号。丢弃的通知只清掉关联，仍显示已发送。",
+      "reference": 9,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-supervisor",
+      "origin": "assistant-stream",
+      "target": "已读和输入气泡",
+      "condition": "只看这段会话开始输出的信号。尚未认领或已经回答过的消息跳过。",
+      "reference": 10,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-supervisor",
+      "origin": "聊天提交",
+      "target": "关闭输入提示",
+      "condition": "记下这条消息已经答过，后面内部继续生成内容时不再亮起气泡。",
+      "reference": 11,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-coordinator",
+      "origin": "DotRuntime",
+      "target": "Coordinator.request",
+      "condition": "把任务和说明交给协调者，所有人从这里领名额。",
+      "reference": 17,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-coordinator",
+      "origin": "Coordinator",
+      "target": "guardAssignment",
+      "condition": "先检查旧助手，再保存请求、安排下一位。",
+      "reference": 18,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-coordinator",
+      "origin": "调度循环",
+      "target": "workers.spawn",
+      "condition": "先排除还在等别人的任务，有空位才选人开工。",
+      "reference": 19,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-coordinator",
+      "origin": "WorkerManager",
+      "target": "prepareTakeover",
+      "condition": "新建会话前再确认旧助手已停，必要时带上交接说明。",
+      "reference": 20,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "origin": "记忆工具",
+      "target": "appendFact",
+      "condition": "把条目的名字和内容放在一起检查，疑似密码或密钥就拒绝写入。",
+      "reference": 32,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "origin": "appendFact",
+      "target": "事实文件",
+      "condition": "按种类、适用范围、名称和内容认出旧记录。只有新内容才追加并刷新画像。",
+      "reference": 33,
+      "basis": "static"
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "origin": "renderProfile",
+      "target": "画像视图",
+      "condition": "重读事实并生成整份画像，写完再一次性替换旧文件。",
+      "reference": 34,
+      "basis": "static"
+    },
+    {
+      "chapter": "grok-ship",
+      "origin": "main",
+      "target": "paginate_nodes",
+      "condition": "一页页收集问题单和代码合并请求。",
+      "reference": 57,
+      "basis": "static"
+    },
+    {
+      "chapter": "grok-ship",
+      "origin": "paginate_nodes",
+      "target": "gh_graphql",
+      "condition": "每翻一页都请同一个查询函数取数据。",
+      "reference": 58,
+      "basis": "static"
+    },
+    {
+      "chapter": "grok-ship",
+      "origin": "gh_graphql",
+      "target": "GitHub CLI",
+      "condition": "带上查询条件，调用 GitHub 命令行工具。",
+      "reference": 59,
+      "basis": "static"
+    },
+    {
+      "chapter": "grok-ship",
+      "origin": "main",
+      "target": "classify_item",
+      "condition": "补齐评论、代码提交和评审等活动，再逐项判断这次该不该看。",
+      "reference": 60,
+      "basis": "static"
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "origin": "Routine 事务",
+      "target": "保存 Run",
+      "condition": "只有新建时才写下助手、讨论、来路和这次的响铃编号。",
+      "reference": 66,
+      "basis": "static"
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "origin": "事务提交后",
+      "target": "wakeRun",
+      "condition": "保存成功才按记录编号叫醒助手。若合并了旧待办，保留原定时间。",
+      "reference": 67,
+      "basis": "static"
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "origin": "wakeRun",
+      "target": "JobPublisher",
+      "condition": "放进队列。叫醒失败就记日志，数据库里仍找得到这次任务。",
+      "reference": 68,
+      "basis": "static"
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "origin": "RunJobPublisher",
+      "target": "RunStarter",
+      "condition": "给符合条件的记录写下唤醒时间，请启动器接手。其他作业留给后台。",
+      "reference": 69,
+      "basis": "static"
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "origin": "RunStarter",
+      "target": "begin",
+      "condition": "已到点就直接启动，还没到点就设个闹钟。",
+      "reference": 70,
+      "basis": "static"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "landscape",
+      "title": "只说一遍“先查再修”，谁会记得等我点头？",
+      "offline": "index.html#c-landscape"
+    },
+    {
+      "id": "dot-supervisor",
+      "title": "Dot 在打字，就代表它已经获准改代码了吗？",
+      "offline": "index.html#c-dot-supervisor"
+    },
+    {
+      "id": "dot-coordinator",
+      "title": "等了十五分钟还没结果，能直接换人吗？",
+      "offline": "index.html#c-dot-coordinator"
+    },
+    {
+      "id": "dot-memory-safety",
+      "title": "“以后先给我看”该记在哪儿，和批准有何区别？",
+      "offline": "index.html#c-dot-memory-safety"
+    },
+    {
+      "id": "grok-ship",
+      "title": "Grok Ship 怎样把调查交给云工厂，又不让它抢先动手？",
+      "offline": "index.html#c-grok-ship"
+    },
+    {
+      "id": "rakazo-runtime",
+      "title": "rakazo 的云电脑关了，明早谁还记得跑测试？",
+      "offline": "index.html#c-rakazo-runtime"
+    },
+    {
+      "id": "claude-projects",
+      "title": "Claude Projects 怎样用一个对话框管好十个窗口？",
+      "offline": "index.html#c-claude-projects"
+    },
+    {
+      "id": "rakazo-approvals-compare",
+      "title": "全景横评，哪种助手能在该停的时候等你？",
+      "offline": "index.html#c-rakazo-approvals-compare"
+    },
+    {
+      "id": "evidence-boundaries",
+      "title": "没等到结果，先查记录还是先问助手？",
+      "offline": "index.html#c-evidence-boundaries"
+    }
+  ],
+  "references": [
+    {
+      "chapter": "landscape",
+      "path": "dsh-dot-plugin/dsh.plugin.json",
+      "start": 7,
+      "end": 9,
+      "needle": "./lib/index.js",
+      "offline": "index.html#ref-1",
+      "url": ""
+    },
+    {
+      "chapter": "landscape",
+      "path": "dsh-plugin-dot/cordis.patch.yml",
+      "start": 12,
+      "end": 17,
+      "needle": "id: preset-dot",
+      "offline": "index.html#ref-2",
+      "url": ""
+    },
+    {
+      "chapter": "landscape",
+      "path": "grok-ship/README.md",
+      "start": 27,
+      "end": 35,
+      "needle": "agent distro for Grok Bot",
+      "offline": "index.html#ref-3",
+      "url": ""
+    },
+    {
+      "chapter": "landscape",
+      "path": "rakazo/docs/architecture.md",
+      "start": 85,
+      "end": 94,
+      "needle": "pi-agent-core",
+      "offline": "index.html#ref-4",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/cordis.patch.yml",
+      "start": 5,
+      "end": 10,
+      "needle": "autoApproveLowRisk: false",
+      "offline": "index.html#ref-5",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/index.ts",
+      "start": 107,
+      "end": 116,
+      "needle": "new DotRuntime",
+      "offline": "index.html#ref-6",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 450,
+      "end": 462,
+      "needle": "restrict({ allow: [] })",
+      "offline": "index.html#ref-7",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 362,
+      "end": 382,
+      "needle": "name.startsWith('dot_')",
+      "offline": "index.html#ref-8",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 403,
+      "end": 420,
+      "needle": "agent/inbox/claimed",
+      "offline": "index.html#ref-9",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 426,
+      "end": 437,
+      "needle": "this.markChatRead",
+      "offline": "index.html#ref-10",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 1435,
+      "end": 1436,
+      "needle": "this.chatReplying = false",
+      "offline": "index.html#ref-11",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/orchestrator/supervisor.ts",
+      "start": 12,
+      "end": 16,
+      "needle": "only user-facing channel",
+      "offline": "index.html#ref-12",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 1559,
+      "end": 1565,
+      "needle": "latestAssistantText",
+      "offline": "index.html#ref-13",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 710,
+      "end": 721,
+      "needle": "executeProposalInWorker",
+      "offline": "index.html#ref-14",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 723,
+      "end": 741,
+      "needle": "proposal.status = 'executing'",
+      "offline": "index.html#ref-15",
+      "url": ""
+    },
+    {
+      "chapter": "dot-supervisor",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 814,
+      "end": 827,
+      "needle": "...proposal.executionTools",
+      "offline": "index.html#ref-16",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 1115,
+      "end": 1115,
+      "needle": "this.coordinator.request",
+      "offline": "index.html#ref-17",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/coordinator.ts",
+      "start": 96,
+      "end": 108,
+      "needle": "await this.workers.guardAssignment?.(taskId)",
+      "offline": "index.html#ref-18",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/coordinator.ts",
+      "start": 237,
+      "end": 255,
+      "needle": "await this.workers.spawn",
+      "offline": "index.html#ref-19",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/worker-manager.ts",
+      "start": 128,
+      "end": 132,
+      "needle": "this.prepareTakeover(task0)",
+      "offline": "index.html#ref-20",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/task-service.ts",
+      "start": 374,
+      "end": 390,
+      "needle": "dependencyBlockedReason(view)",
+      "offline": "index.html#ref-21",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/coordinator.ts",
+      "start": 277,
+      "end": 303,
+      "needle": "rightFocus - leftFocus",
+      "offline": "index.html#ref-22",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/coordinator.ts",
+      "start": 205,
+      "end": 226,
+      "needle": "suggestScaleUp: queued",
+      "offline": "index.html#ref-23",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/index.ts",
+      "start": 67,
+      "end": 71,
+      "needle": "default(900_000)",
+      "offline": "index.html#ref-24",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/worker-manager.ts",
+      "start": 533,
+      "end": 554,
+      "needle": "worker_stalled:",
+      "offline": "index.html#ref-25",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/worker-manager.ts",
+      "start": 876,
+      "end": 931,
+      "needle": "await this.probeWorker(worker)",
+      "offline": "index.html#ref-26",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/worker-manager.ts",
+      "start": 1083,
+      "end": 1088,
+      "needle": "Inspect read-only first",
+      "offline": "index.html#ref-27",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/orchestrator/worker-manager.ts",
+      "start": 754,
+      "end": 768,
+      "needle": "if (name === 'bash')",
+      "offline": "index.html#ref-28",
+      "url": ""
+    },
+    {
+      "chapter": "dot-coordinator",
+      "path": "dsh-dot-plugin/src/host/state.ts",
+      "start": 105,
+      "end": 153,
+      "needle": "await fs.rename(temp, this.file)",
+      "offline": "index.html#ref-29",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 11,
+      "end": 13,
+      "needle": "facts.jsonl",
+      "offline": "index.html#ref-30",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 317,
+      "end": 337,
+      "needle": "current.includes(marker)",
+      "offline": "index.html#ref-31",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/tools.ts",
+      "start": 105,
+      "end": 110,
+      "needle": "secret_blocked",
+      "offline": "index.html#ref-32",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 230,
+      "end": 252,
+      "needle": "await fs.appendFile(this.factsFile",
+      "offline": "index.html#ref-33",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 298,
+      "end": 303,
+      "needle": "await this.writeAtomic(this.profileFile",
+      "offline": "index.html#ref-34",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 85,
+      "end": 99,
+      "needle": "SECRET_PATTERNS",
+      "offline": "index.html#ref-35",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/autolog.ts",
+      "start": 137,
+      "end": 140,
+      "needle": "looksLikeSecret(line)",
+      "offline": "index.html#ref-36",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 203,
+      "end": 206,
+      "needle": "${day}.md",
+      "offline": "index.html#ref-37",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/memory/store.ts",
+      "start": 297,
+      "end": 303,
+      "needle": "renderProfileMarkdown(facts)",
+      "offline": "index.html#ref-38",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/reviewer.ts",
+      "start": 29,
+      "end": 38,
+      "needle": "this.config.reviewModel",
+      "offline": "index.html#ref-39",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/reviewer.ts",
+      "start": 53,
+      "end": 56,
+      "needle": "return heuristic",
+      "offline": "index.html#ref-40",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/reviewer.ts",
+      "start": 122,
+      "end": 131,
+      "needle": "decision: 'ask'",
+      "offline": "index.html#ref-41",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/reviewer.ts",
+      "start": 169,
+      "end": 172,
+      "needle": "return []",
+      "offline": "index.html#ref-42",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-dot-plugin/src/host/runtime.ts",
+      "start": 1243,
+      "end": 1264,
+      "needle": "allowed-once",
+      "offline": "index.html#ref-43",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-plugin-dot/README.md",
+      "start": 25,
+      "end": 38,
+      "needle": "快捷指令在本地执行",
+      "offline": "index.html#ref-44",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-plugin-dot/cordis.patch.yml",
+      "start": 29,
+      "end": 39,
+      "needle": "dsh-tool-fs",
+      "offline": "index.html#ref-45",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-plugin-dot/lib/commands.js",
+      "start": 79,
+      "end": 96,
+      "needle": "parseRepeat",
+      "offline": "index.html#ref-46",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-plugin-dot/lib/store.js",
+      "start": 204,
+      "end": 205,
+      "needle": "await rename(tmp, this.file)",
+      "offline": "index.html#ref-47",
+      "url": ""
+    },
+    {
+      "chapter": "dot-memory-safety",
+      "path": "dsh-plugin-dot/README.md",
+      "start": 218,
+      "end": 228,
+      "needle": "不会绕过 DSH",
+      "offline": "index.html#ref-48",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/GROK_SHIP.md",
+      "start": 15,
+      "end": 19,
+      "needle": "ephemeral cloud VMs",
+      "offline": "index.html#ref-49",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/GROK_BOT_FIRSTMATE.md",
+      "start": 1,
+      "end": 11,
+      "needle": "Delegate by messaging",
+      "offline": "index.html#ref-50",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/project-management/SKILL.md",
+      "start": 12,
+      "end": 45,
+      "needle": "/home/box/agent-data/grok-ship/factory.db",
+      "offline": "index.html#ref-51",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/GROK_BOT_CREWMATE.md",
+      "start": 4,
+      "end": 17,
+      "needle": "same task id, kind flipped",
+      "offline": "index.html#ref-52",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/adversarial-review/SKILL.md",
+      "start": 12,
+      "end": 16,
+      "needle": "The subagent starts blank",
+      "offline": "index.html#ref-53",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/adversarial-review/SKILL.md",
+      "start": 60,
+      "end": 75,
+      "needle": "ask-user|auto-fix|no-op",
+      "offline": "index.html#ref-54",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/adversarial-review/SKILL.md",
+      "start": 49,
+      "end": 58,
+      "needle": "explicit human approval",
+      "offline": "index.html#ref-55",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/adversarial-review/SKILL.md",
+      "start": 78,
+      "end": 83,
+      "needle": "Do not raise.",
+      "offline": "index.html#ref-56",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 1059,
+      "end": 1065,
+      "needle": "paginate_nodes",
+      "offline": "index.html#ref-57",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 979,
+      "end": 985,
+      "needle": "gh_graphql(",
+      "offline": "index.html#ref-58",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 525,
+      "end": 532,
+      "needle": "\"gh\", \"api\", \"graphql\"",
+      "offline": "index.html#ref-59",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 1077,
+      "end": 1095,
+      "needle": "classify_item(",
+      "offline": "index.html#ref-60",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 277,
+      "end": 299,
+      "needle": "when > now",
+      "offline": "index.html#ref-61",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 452,
+      "end": 478,
+      "needle": "stale-restamp",
+      "offline": "index.html#ref-62",
+      "url": ""
+    },
+    {
+      "chapter": "grok-ship",
+      "path": "grok-ship/skills/triage-eligible-fetch/fetch.py",
+      "start": 1048,
+      "end": 1055,
+      "needle": "default=14",
+      "offline": "index.html#ref-63",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/docs/architecture.md",
+      "start": 85,
+      "end": 108,
+      "needle": "Better Auth",
+      "offline": "index.html#ref-64",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/assembly/run-routines.ts",
+      "start": 301,
+      "end": 335,
+      "needle": "findPendingRoutineTick",
+      "offline": "index.html#ref-65",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/assembly/run-routines.ts",
+      "start": 350,
+      "end": 371,
+      "needle": "trigger: \"routine\"",
+      "offline": "index.html#ref-66",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/assembly/run-routines.ts",
+      "start": 390,
+      "end": 390,
+      "needle": "await wakeRun(deps.jobs, claimed.id",
+      "offline": "index.html#ref-67",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/wakeups/wake-run.ts",
+      "start": 12,
+      "end": 25,
+      "needle": "runContinueJob(runId)",
+      "offline": "index.html#ref-68",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/wakeups/run-wakeup.ts",
+      "start": 219,
+      "end": 244,
+      "needle": "this.starter.start",
+      "offline": "index.html#ref-69",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/wakeups/run-wakeup.ts",
+      "start": 114,
+      "end": 128,
+      "needle": "void this.begin",
+      "offline": "index.html#ref-70",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "start": 589,
+      "end": 623,
+      "needle": "continueRunClaimFence",
+      "offline": "index.html#ref-71",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "start": 659,
+      "end": 660,
+      "needle": "leased.count !== 1",
+      "offline": "index.html#ref-72",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/docs/run-execution.md",
+      "start": 20,
+      "end": 37,
+      "needle": "RUN_DRAIN_ENABLED",
+      "offline": "index.html#ref-73",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/runs/wakeups/run-wakeup.ts",
+      "start": 343,
+      "end": 345,
+      "needle": "intervalMs ?? 5_000",
+      "offline": "index.html#ref-74",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/docs/run-execution.md",
+      "start": 45,
+      "end": 55,
+      "needle": "five-minute recheck",
+      "offline": "index.html#ref-75",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/docs/computer-runtime.md",
+      "start": 40,
+      "end": 59,
+      "needle": "Team Computer",
+      "offline": "index.html#ref-76",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/infra/sandboxes/computer/page_secrets.py",
+      "start": 441,
+      "end": 458,
+      "needle": "location.origin !== saved.origin",
+      "offline": "index.html#ref-77",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/computers/computer-idle-policy.ts",
+      "start": 5,
+      "end": 19,
+      "needle": "DEFAULT_SANDBOX_IDLE_MS",
+      "offline": "index.html#ref-78",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/computers/computer-idle.ts",
+      "start": 319,
+      "end": 323,
+      "needle": "Math.min(routine, idle)",
+      "offline": "index.html#ref-79",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/docs/computer-runtime.md",
+      "start": 127,
+      "end": 137,
+      "needle": "ObjectAgentHomeStore",
+      "offline": "index.html#ref-80",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/db/src/encryption/content-crypto.ts",
+      "start": 282,
+      "end": 290,
+      "needle": "aes-256-gcm",
+      "offline": "index.html#ref-81",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/adapters/src/storage/home-object-store.ts",
+      "start": 78,
+      "end": 84,
+      "needle": "keptHomeRevisions",
+      "offline": "index.html#ref-82",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/memory/src/index.ts",
+      "start": 266,
+      "end": 275,
+      "needle": "memberUserId",
+      "offline": "index.html#ref-83",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/memory/src/index.ts",
+      "start": 99,
+      "end": 137,
+      "needle": "MemoryRevisionConflictError",
+      "offline": "index.html#ref-84",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-runtime",
+      "path": "rakazo/packages/memory/src/index.ts",
+      "start": 153,
+      "end": 176,
+      "needle": "expectedRevision",
+      "offline": "index.html#ref-85",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/docs/approvals.md",
+      "start": 9,
+      "end": 19,
+      "needle": "Always allow",
+      "offline": "index.html#ref-86",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/docs/approvals.md",
+      "start": 112,
+      "end": 117,
+      "needle": "Allow permanent approvals",
+      "offline": "index.html#ref-87",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/packages/core/src/runs/action-approval.ts",
+      "start": 799,
+      "end": 816,
+      "needle": "input.mandatory",
+      "offline": "index.html#ref-88",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "start": 298,
+      "end": 324,
+      "needle": "mandatoryInAnyRun",
+      "offline": "index.html#ref-89",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "start": 390,
+      "end": 398,
+      "needle": "SUGGEST_APPROVAL_RULE",
+      "offline": "index.html#ref-90",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/docs/approvals.md",
+      "start": 78,
+      "end": 91,
+      "needle": "Spending limit",
+      "offline": "index.html#ref-91",
+      "url": ""
+    },
+    {
+      "chapter": "rakazo-approvals-compare",
+      "path": "rakazo/packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "start": 423,
+      "end": 437,
+      "needle": "pagePaymentPrecheck",
+      "offline": "index.html#ref-92",
+      "url": ""
+    }
+  ]
+}

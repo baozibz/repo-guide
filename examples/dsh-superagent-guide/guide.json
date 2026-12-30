@@ -1,0 +1,1860 @@
+{
+  "project": "DeepSeek Harness Superagent",
+  "title": "小林留了一条评论，谁来修好空列表崩溃？",
+  "version": "原型 · 8c32a9d",
+  "repository": "https://github.com/deepseek-ai/dsh-superagent-prototype",
+  "revision": "8c32a9dc5d72c033816c6a8110b37f40cf94fba4",
+  "blob": "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4",
+  "intro": "小林在第 42 号代码合并请求（PR）下点名了助手。跟着这条评论走一遍，看看谁能让它开工，测试跑得慢时谁来接话，回复发到一半断电又该怎么办。",
+  "audience": "看过代码评审里的留言就能读。只想知道进展，先看各章开头和图表。想核对判断，再顺着文件名和行号找实现。",
+  "scope": "静态核对 dsh-superagent-prototype @ 8c32a9dc5d72c033816c6a8110b37f40cf94fba4，工作树干净。以该版默认策略和示例输入推演，未运行 Vitest、DSH 或外部服务。文中行号相对原型根目录，外部源码链接需联网。",
+  "picks": [
+    [
+      "一分钟看懂全貌",
+      "前台接单，后厨接手，长命令放到后台。",
+      "quick-start"
+    ],
+    [
+      "换个人试试",
+      "同一句话，为什么有人能派活，有人只能提建议？",
+      "policy-admission"
+    ],
+    [
+      "找回一条回复",
+      "从寄信箱查到 GitHub 留下的暗记。",
+      "persistence-outbox"
+    ]
+  ],
+  "chapters": [
+    {
+      "id": "quick-start",
+      "group": "快速理解",
+      "title": "一分钟看懂全貌，前台为什么不能去炒菜？",
+      "summary": "把接单、开工和回信分开看，进度就好懂了。",
+      "blocks": [
+        "小林想修好一个崩溃，也希望追问时随时有人搭理。想象餐馆的前台像个分诊台，先问清谁点了什么，再把单子交给后厨的专职厨师。前台要是亲自去炒菜十分钟，下一位客人就只能干等。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-01-restaurant-arch.png",
+            "alt": "DeepSeek Superagent 前台分诊台、同步事务引擎、后厨执行器池与 DSH 宿主分层架构图",
+            "caption": "顺着编号①到⑦看：所有外部消息先变来件卡，再由同步账房落盘，最后放进持久化队列唤醒后厨。底层刻意排除了 dsh-agent-team 等会自己问人或排期的组件。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "一句留言，先后要过哪几关？"
+        },
+        "假设助手在 GitHub 上叫 `agent`，它正在关注 PR #42 这份代码改动。讨论里还没有工单，小林在允许派活的名单上。他希望以后每次改代码都能自动检查这个老毛病，这种检查叫回归测试。",
+        {
+          "code": [
+            "示例输入 · PR #42 的新评论",
+            "@agent 请修复列表为空时的崩溃，并补一个回归测试。"
+          ]
+        },
+        "系统把收到的线索记成 Trigger（来件登记卡）。接单后才有 Ticket（工单），上面写着谁授权、做什么、交给谁。点下面四步可以跳到相应章节。",
+        {
+          "flow": [
+            [
+              "收件",
+              "给小林的评论编号",
+              "sources-intake"
+            ],
+            [
+              "核对",
+              "他有权派这件活吗？",
+              "policy-admission"
+            ],
+            [
+              "开单",
+              "写下范围，安排人手",
+              "core-engine"
+            ],
+            [
+              "开工",
+              "有空位才开始干活",
+              "executor-background"
+            ]
+          ]
+        },
+        {
+          "h3": "换个人说，后厨还会收到单子吗？"
+        },
+        {
+          "table": [
+            [
+              "谁说了同一句话",
+              "按默认设置会怎样",
+              "小林能查到什么"
+            ],
+            [
+              "白名单成员",
+              "算明确委托（explicit）",
+              "主会话接受后才有工单号"
+            ],
+            [
+              "未列名的人",
+              "忽略（ignore）",
+              "单凭这句话不能开工"
+            ],
+            [
+              "有账号但没列名的机器人",
+              "被挡下（not_human）",
+              "点名也拿不到人的权限"
+            ],
+            [
+              "列名机器人",
+              "最多算推断（inferred）",
+              "默认只记下建议，供事后查阅"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/policy.ts",
+            171,
+            204,
+            "machineGate"
+          ]
+        },
+        {
+          "h3": "工单号有了，怎么还没动静？"
+        },
+        "前台就是主会话，负责决定接不接。后厨的 Worker（执行助手）得等有空位才能开工。读下面这条调用链时，注意最后一步写的是“待启动”。连“收到”这条回信也要另行安排和发送。",
+        {
+          "trace": [
+            [
+              "主会话路由",
+              "Engine.decide",
+              "前台同意接单，用标题写清这次具体做什么。",
+              [
+                "src/app/tools/main.ts",
+                96,
+                100,
+                "explicitRouted"
+              ]
+            ],
+            [
+              "Engine.decide",
+              "Evals.decide",
+              "把这一笔变更放在一起处理，重新核对小林的来信。",
+              [
+                "src/core/engine.ts",
+                98,
+                100,
+                "this.evals.decide"
+              ]
+            ],
+            [
+              "Evals.accept",
+              "Tickets.create",
+              "先记下决定，再用这次评估的编号生成工单。",
+              [
+                "src/core/evals.ts",
+                308,
+                315,
+                "this.tickets.create"
+              ]
+            ],
+            [
+              "Tickets.create",
+              "Executor.start",
+              "记下第一次派工，订阅后续讨论，按需安排确认回信。",
+              [
+                "src/core/tickets.ts",
+                50,
+                55,
+                "this.options.executor.start"
+              ]
+            ],
+            [
+              "Executor.start",
+              "launch 队列",
+              "把派工编号放入启动队列，等待空位。",
+              [
+                "src/executor/dsh.ts",
+                263,
+                266,
+                "enqueue('launch'"
+              ]
+            ]
+          ]
+        },
+        {
+          "h3": "为什么五秒就把命令转到后台？"
+        },
+        "要跑十分钟的测试，前台等五秒就能把窗口让出来，稍后再查结果。五秒限制的是一次前台等待，测试可以继续跑。这样小林问“要不要补一份样本”时，助手还有机会及时接话。",
+        {
+          "source": [
+            "docs/000-philosophy.md",
+            5,
+            7,
+            "human attention"
+          ]
+        },
+        "宿主 DeepSeek Harness（DSH，提供会话、工具和后台作业的程序）备好了工具箱。原型再给两个岗位各选一套工具，这些事先配好的组合叫预设。下表看每个岗位能拿什么、能等多久。",
+        {
+          "table": [
+            [
+              "岗位",
+              "主要能做什么",
+              "等待时间"
+            ],
+            [
+              "前台 router",
+              "分流、读文件、跑短命令、查进度",
+              "命令在前台最多 5 秒，查作业也最多等 5 秒"
+            ],
+            [
+              "后厨 worker",
+              "查找、改文件、跑测试、请帮手",
+              "同样各限 5 秒，长命令转后台"
+            ],
+            [
+              "另请的子代理",
+              "使用通用的 standard 预设",
+              "补丁注释写明默认前台时限为 60 秒"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "cordis.patch.yml",
+            46,
+            74,
+            "maxTimeoutMs: 5000"
+          ]
+        },
+        {
+          "source": [
+            "cordis.patch.yml",
+            146,
+            172,
+            "timeoutMs: 5000"
+          ]
+        },
+        {
+          "aside": "宿主 deepseek-harness（c66d095）还提供团队、子代理和进程管理等能力。两套专用预设都没装团队插件，也拿掉了计划、直接问用户、定时、目标和工作流工具。碰到要小林拍板的事，助手把问题挂在工单上，换班后还能查到。"
+        },
+        {
+          "source": [
+            "cordis.patch.yml",
+            103,
+            111,
+            "agentPreset: standard"
+          ]
+        },
+        {
+          "links": [
+            [
+              "判断谁能发起工作",
+              "#policy-admission"
+            ],
+            [
+              "已有工单却没启动",
+              "#executor-background"
+            ]
+          ]
+        },
+        {
+          "tip": "30 秒排障｜留言后没开工，先在 `src/sources/github.ts` 查轮询是否收到评论。已有来件就看 `policy.ts` 的 `machineGate` 把它分到哪一档。"
+        }
+      ]
+    },
+    {
+      "id": "sources-intake",
+      "group": "准入与授权",
+      "title": "同一条评论收了两遍，会不会开两张单？",
+      "summary": "先看编号和版本，再看消息归哪张工单。",
+      "blocks": [
+        "小林只说了一次“修一下”，助手却可能从两条路收到它。就像快递员和物业各发一次取件提醒，先对单号，才能知道柜子里有几个包裹。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-02-intake-dedup.png",
+            "alt": "GitHub 四层轮询与飞书三路消息经过重叠游标、编号去重、范围过滤和跟进分流的漏斗图",
+            "caption": "先读第 2 步“回拨 5 秒”和第 3 步“编号去重”：它们配合起来才敢承诺“宁可重读一次，也别漏掉迟到评论”。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "通知和定时查看，为什么要一起用？"
+        },
+        "箭头指向同一个收件台。GitHub 会发通知，助手也会隔一阵主动去查，这叫轮询。飞书则把实时消息和事后补收的消息送到一起。",
+        {
+          "graph": [
+            [
+              [
+                [
+                  "gh",
+                  "GitHub",
+                  "sources-intake"
+                ],
+                [
+                  "fs",
+                  "飞书",
+                  "sources-intake"
+                ]
+              ],
+              [
+                [
+                  "not",
+                  "通知与仓库流",
+                  "sources-intake"
+                ],
+                [
+                  "ci",
+                  "PR 检查与订阅",
+                  "sources-intake"
+                ],
+                [
+                  "live",
+                  "实时消息与补收",
+                  "sources-intake"
+                ]
+              ],
+              [
+                [
+                  "in",
+                  "统一收件台",
+                  "core-engine"
+                ]
+              ]
+            ],
+            [
+              [
+                "gh",
+                "not"
+              ],
+              [
+                "gh",
+                "ci"
+              ],
+              [
+                "fs",
+                "live"
+              ],
+              [
+                "not",
+                "in"
+              ],
+              [
+                "ci",
+                "in"
+              ],
+              [
+                "live",
+                "in"
+              ]
+            ]
+          ]
+        },
+        "沿表从上往下读一轮 GitHub 检查。CI（代码一改就自动跑的检查）第一次只记下现状，后来状态变了才有新消息。",
+        {
+          "table": [
+            [
+              "每轮顺序",
+              "助手去看什么",
+              "少了消息先查哪里"
+            ],
+            [
+              "1 通知",
+              "回到被点名的议题或 PR 补读",
+              "通知对应的讨论找对了吗？"
+            ],
+            [
+              "2 仓库列表",
+              "查看已启用的列表和主分支检查",
+              "上次读到哪里，列表变了吗？"
+            ],
+            [
+              "3 工单关联的 PR",
+              "跟踪仍打开且未合并的改动",
+              "第一次只留底，之后检查结果变过吗？"
+            ],
+            [
+              "4 订阅的讨论",
+              "逐个更新评论",
+              "哪一条留下了 pollError（轮询错误）？"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/sources/github.ts",
+            280,
+            285,
+            "await pollNotifications"
+          ]
+        },
+        {
+          "source": [
+            "src/sources/github.ts",
+            404,
+            421,
+            "if (previous)"
+          ]
+        },
+        "每轮记住上次查到的时间，像在书里夹张书签。为了捡到迟来的消息，下一轮从本轮开始前五秒重读。列表的起点 `since` 没变，才沿用服务器的版本标签 ETag。收到 304 就知道这一页没变。有活单的讨论一直查，没活单才看最近活动或结单是否还在 14 天内。",
+        {
+          "source": [
+            "src/sources/poll.ts",
+            6,
+            16,
+            "Date.parse(started) - 5000"
+          ]
+        },
+        {
+          "h3": "怎样认出小林编辑过的那一句？"
+        },
+        "GitHub 用评论地址、编号和更新时间或提交时间一起认件。原文再到一次会命中 `duplicate`（已经收过），改过字就可能算新版本。账号后缀 `[bot]`、账号类型和是否为助手自己也会影响身份判断。借普通个人账号运行的程序仍可能被当成人。",
+        {
+          "source": [
+            "src/sources/github-trigger.ts",
+            43,
+            71,
+            "isHumanLogin"
+          ]
+        },
+        "飞书直接按消息编号认件，跳过助手自己的账号和应用。私聊记作直接找它，群里点名记作提及。配置过的群要选 `all` 才观察没点名的话，其他群和私聊另有开关。",
+        {
+          "source": [
+            "src/sources/feishu-trigger.ts",
+            31,
+            40,
+            "feishuTriggerId(event.message_id)"
+          ]
+        },
+        {
+          "source": [
+            "src/sources/feishu.ts",
+            55,
+            58,
+            "chat.listen"
+          ]
+        },
+        "收件台不让两个来源重名。配置了却没装好、手动关掉或超出监听范围，都能查到原因。第一次越界也会记下 `filtered`（已过滤），所以后来放宽范围，原编号重放仍会先遇到查重。",
+        {
+          "source": [
+            "src/sources/registry.ts",
+            124,
+            131,
+            "source_not_installed"
+          ]
+        },
+        {
+          "source": [
+            "src/core/intake.ts",
+            23,
+            30,
+            "duplicate"
+          ]
+        },
+        {
+          "h3": "补一句“再测空数组”，谁来接？"
+        },
+        "收件台按订阅关系把补充材料分给各张工单。两条路都通往 #42 时只交一份，直接负责的讨论优先于仅供参考的讨论。已结单要由真人在负责的讨论里唤醒，手动叫停的单子不收。下面顺着箭头看它怎么转交。",
+        {
+          "trace": [
+            [
+              "订阅集合",
+              "工单输入",
+              "同一张单走几条路收到来信，都只按工单号和来件号记一份。",
+              [
+                "src/core/intake.ts",
+                42,
+                51,
+                "this.tickets.addInput"
+              ]
+            ],
+            [
+              "Intake",
+              "评估队列",
+              "记下谁负责、谁只作参考。没人负责才排队评估，再试着唤醒有关工单。",
+              [
+                "src/core/intake.ts",
+                53,
+                59,
+                "this.queueForEval"
+              ]
+            ],
+            [
+              "Worker 交回",
+              "handBack",
+              "超出范围时，先查这张单是否收过、有没有交回过。",
+              [
+                "src/core/evals.ts",
+                183,
+                187,
+                "this.handBack"
+              ]
+            ],
+            [
+              "handBack",
+              "评估队列",
+              "记下交回理由，最后一个负责人交回时才重新排队。",
+              [
+                "src/core/part.ts",
+                42,
+                47,
+                "!this.owners(trigger).length"
+              ]
+            ]
+          ]
+        },
+        "若小林改口要“顺便做个导出”，执行助手可以说明超出范围并交回。只有最后一个实际负责人也交回，才重新排队判断。机器通知、仅供参考、已交回、已重排或正在评估的消息不会反复抢走这件事。",
+        {
+          "source": [
+            "src/core/model.ts",
+            75,
+            86,
+            "followupOwners"
+          ]
+        },
+        {
+          "tip": "30 秒排障｜同一条评论没有再次出现，先在 `github.ts` 查旧记录 `previous`。已有来件却无人接手，再按来件编号查分派结果和 `evalId`。"
+        }
+      ]
+    },
+    {
+      "id": "policy-admission",
+      "group": "准入与授权",
+      "title": "谁有权让助手开工，改了规则还算数吗？",
+      "summary": "用同一句话切换身份，再看旧授权能不能继续用。",
+      "blocks": [
+        "小林删掉了留言里的点名，助手还该动手吗？这就像在餐馆说“这道菜不错”，服务员听见了，也得分清你是在聊天还是要加菜。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-03-admission-matrix.png",
+            "alt": "Superagent 默认准入决策矩阵表与 Mandate 开工授权书签发、重审、撤销流程图",
+            "caption": "左边决定这句话能不能进来；右边决定老工单被重新唤醒时，过去的授权书还算不算数。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "把点名拿掉，试试三种设置"
+        },
+        "白名单里的人明确点名，前台可以直接处理。没点名时，默认只观察。哪怕判断小林想开工，也只记 `would_accept`（如果放行，我会接单）。",
+        {
+          "source": [
+            "src/admission.ts",
+            12,
+            13,
+            "ADMISSION_DEFAULTS"
+          ]
+        },
+        {
+          "source": [
+            "src/policy.ts",
+            83,
+            86,
+            "default('observe')"
+          ]
+        },
+        "下面 24 种组合按默认规则预先算好。假设新讨论还没有订阅者，来源能看到全部消息，机器人有账号编号。先选白名单成员，再切换点名和模式，看看哪些条件改变了结果。",
+        {
+          "panel": [
+            {
+              "身份": [
+                "白名单成员",
+                "未列名的人",
+                "列名机器人",
+                "未列名机器人"
+              ],
+              "点名": [
+                "@",
+                "未 @"
+              ],
+              "评估模式": [
+                "off 关闭",
+                "observe 只观察",
+                "auto 可自动接受"
+              ]
+            },
+            [
+              [
+                [
+                  "新线程",
+                  "明确委托 · explicit",
+                  "人类明确点名，主会话可直接路由。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "明确委托 · explicit",
+                  "人类明确点名，主会话可直接路由。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "明确委托 · explicit",
+                  "人类明确点名，主会话可直接路由。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "不进入主动评估",
+                  "off 关闭推断，点名机器人也不例外。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 只观察",
+                  "即使认为值得接，也只记一笔 would_accept。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 可以考虑接单",
+                  "还要满足规则、方向、意图证据等条件。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "忽略 · ignore",
+                  "默认不给陌生人派活权限。可为这个来源另行设置。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "不进入主动评估",
+                  "off 关闭推断，点名机器人也不例外。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 只观察",
+                  "即使认为值得接，也只记一笔 would_accept。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 可以考虑接单",
+                  "还要满足规则、方向、意图证据等条件。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "不进入主动评估",
+                  "off 关闭推断，点名机器人也不例外。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 只观察",
+                  "即使认为值得接，也只记一笔 would_accept。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "推断 · 可以考虑接单",
+                  "还要满足规则、方向、意图证据等条件。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ],
+              [
+                [
+                  "新线程",
+                  "拒绝 · not_human",
+                  "有 ID 的机器人须单独列名。"
+                ]
+              ]
+            ]
+          ]
+        },
+        "每个来源可以改写另外三格。明确委托优先，忽略只关掉这一格。要是助手已实质参与讨论，有些话还能按跟进处理，陌生人私聊走不了这条路。有编号的机器人要另上名单，最多算推断。没有账号编号的 CI 要靠“未列名且未点名”这一格放行推断，关闭模式仍然挡住它。",
+        {
+          "source": [
+            "src/policy.ts",
+            171,
+            210,
+            "unlistedUnaddressed"
+          ]
+        },
+        {
+          "h3": "小林只说“同意”，能据此改代码吗？"
+        },
+        "先读前文。如果大家已说定空列表返回空数组，同意就有了指向。如果还在争论要不要报错，助手替他选一个就越界了。主会话按提示先只读讨论，再逐条核对。",
+        {
+          "source": [
+            "prompts/admission.md",
+            3,
+            14,
+            "unresolved alternatives"
+          ]
+        },
+        {
+          "table": [
+            [
+              "依次问自己",
+              "没过这一关",
+              "过了再看"
+            ],
+            [
+              "每条启用的规则都恰好判断一次吗？",
+              "这次判断无效",
+              "列出命中理由"
+            ],
+            [
+              "确实要实现，目标和做法都定了吗？",
+              "记下方向未定",
+              "核对规则"
+            ],
+            [
+              "有规则命中，也找得到委托原话吗？",
+              "无命中就忽略，缺证据会报错",
+              "核对授权"
+            ],
+            [
+              "靠推断接活，允许自动开工吗？",
+              "只留记录",
+              "还要确认命中的规则仍然启用"
+            ]
+          ]
+        },
+        {
+          "code": [
+            "逐行读懂 assessmentOutcome（摘自 src/policy.ts · L51–58）",
+            "  if (!directionAllowed(assessment.direction)) return { kind: 'ignore', audit, reason: { code: 'directionUnsettled' } }\n  if (!matches.length) return { kind: 'ignore', audit, reason: { code: 'noRuleMatched' } }\n  if (!assessment.intent_evidence) throw new Error('Acceptance requires intent_evidence')\n  const { title, scope, worktree_name: name } = assessment\n  if (strength === 'inferred' && settings.eval.mode !== 'auto') {\n    const proposal = { title, scope, worktree_name: name }\n    return { kind: 'ignore', audit: { ...audit, would_accept: true, proposal }, reason: { code: 'observed', values: { text: assessment.reason } } }\n  }"
+          ]
+        },
+        "读这几行时，假设模型已经建议接单。第 51、52 行按顺序短路，方向未定就先返回，只有方向明确才检查有没有命中规则。第 53 行缺少意图证据会抛错。第 55–57 行只对 `inferred` 生效，非 `auto` 时把提案写进审计记录，外层仍返回 `ignore`。",
+        {
+          "source": [
+            "src/policy.ts",
+            40,
+            57,
+            "would_accept"
+          ]
+        },
+        {
+          "source": [
+            "src/core/evals.ts",
+            148,
+            155,
+            "admitsInferred"
+          ]
+        },
+        {
+          "h3": "隔天回来，昨天的开工授权书还有效吗？"
+        },
+        "接单时会保存 Mandate（开工授权书），写明谁授权、力度多大、依据是什么、能做什么，以及当时用的规则版本。策略修订、规则、评估模式和来源设置都会影响版本。规则变化时系统会比较差异，尚在评估的一批要重看，无法沿用的直接决定会标为不可用。",
+        {
+          "source": [
+            "src/core/evals.ts",
+            284,
+            288,
+            "policyChanged"
+          ]
+        },
+        "旧工单醒来时还要按今天的规矩验一次。先看讨论还在不在监听范围，再看原来的依据。陌生人的明确权限降成推断，机器人被移出名单，或者推断依赖的自动模式和规则失效，都可能让旧单停下。明确跟进另有保留条件。",
+        {
+          "source": [
+            "src/policy.ts",
+            217,
+            238,
+            "STRENGTH[admission]"
+          ]
+        },
+        {
+          "source": [
+            "src/core/tickets.ts",
+            252,
+            266,
+            "policy.revalidate"
+          ]
+        },
+        {
+          "tip": "30 秒排障｜看到 `would_accept` 却没有工单，先查 `policy.ts` 的 `assessmentOutcome`，对照 `strength` 与 `eval.mode`。旧单失效再比对授权书中的 `basis.via` 和原来的 `cell`。"
+        }
+      ]
+    },
+    {
+      "id": "core-engine",
+      "group": "核心状态机",
+      "title": "工单停在哪一步，为什么还在等我？",
+      "summary": "查当前工单和最近一次指派，就知道下一步轮到谁。",
+      "blocks": [
+        "测试又跑了一遍，#42 却还在等小林答复。就像去医院看叫号屏，先看现在该去哪间诊室，用不着把一天的广播从头听一遍。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-04-ticket-stage.png",
+            "alt": "ticketStage 函数从第 1 行到第 8 行自上而下的状态投影瀑布图",
+            "caption": "工单表里没有写死的 state 字段。想查某张工单为什么显示“排队”或“待回答”，按图中 1→8 的顺序逐条对条件即可。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "先查哪两张记录？"
+        },
+        "翻开工单看现状，再找最新的 Assignment（派工记录）。想追问当初为什么接单，再看 Decision（决定记录）。引擎直接更新这几份记录，变化通知只用来提醒旁人。",
+        {
+          "source": [
+            "src/core/engine.ts",
+            20,
+            37,
+            "synchronous"
+          ]
+        },
+        "收件、记归属、排队要么一起写成，要么一起撤回，数据库把这样的一笔操作叫事务。不同岗位能调用的接口各有限制。下面几步跨了几次调度，轮到模型慢慢思考时，数据库已经松手了。",
+        {
+          "trace": [
+            [
+              "Engine.receive",
+              "Intake.receive",
+              "把收到的消息和它的去向一起记好。",
+              [
+                "src/core/engine.ts",
+                45,
+                48,
+                "this.intake.receive"
+              ]
+            ],
+            [
+              "周期扫描",
+              "Evals.start",
+              "这段讨论有新消息，而且没人正在评估，才开始下一批。",
+              [
+                "src/core/engine.ts",
+                77,
+                83,
+                "!thread.evaluating"
+              ]
+            ],
+            [
+              "Evals.start",
+              "Assessor.request",
+              "优先挑授权强的，同等强度选新消息。先记好这一批，再请前台判断。",
+              [
+                "src/core/evals.ts",
+                111,
+                118,
+                "this.options.assessor.request"
+              ]
+            ],
+            [
+              "MasterAssessor",
+              "assessment",
+              "按评估编号记下一件待办，稍后才准备给前台看的材料。",
+              [
+                "src/app/assessment.ts",
+                104,
+                104,
+                "enqueue('assessment'"
+              ]
+            ]
+          ]
+        },
+        {
+          "h3": "暂停十分钟，会耗尽判断时间吗？"
+        },
+        "同一个讨论一次只评估一批。系统挑授权最强的消息，同等强度就选新的。送达后重新给足默认的 120 秒，暂停十分钟就把截止时间往后推十分钟。头两次超时把消息放回队首，第三次才标成不可用，原因是超时。",
+        {
+          "source": [
+            "src/core/evals.ts",
+            35,
+            67,
+            "evaluation.pausedAt"
+          ]
+        },
+        "主会话也能直接处理没被这批占用的消息。它仍要核对资格，过不了就报 `notAdmissible`（不符合接单条件）。收尾只清掉对应的评估，旁边那一批可以继续。",
+        {
+          "source": [
+            "src/core/evals.ts",
+            271,
+            279,
+            "directEval"
+          ]
+        },
+        {
+          "h3": "为什么测试通过也叫不醒工单？"
+        },
+        "小林还没决定空列表该显示什么。此时自动检查照样记入来信簿，暂时不会送进助手的待办。遇到受阻或失败，队列也会移走自动消息，免得机器反复催人。派工真正启动后，积压的待办才会送过去。",
+        {
+          "source": [
+            "src/core/tickets.ts",
+            238,
+            244,
+            "if (!held)"
+          ]
+        },
+        "按下表从上往下找，第一项符合就停。例如问题等人答、消息又没送到，先把消息送出去。",
+        {
+          "table": [
+            [
+              "顺序",
+              "看到什么",
+              "现在该做什么"
+            ],
+            [
+              "1",
+              "工单已结束",
+              "到此为止（ended）"
+            ],
+            [
+              "2",
+              "有消息投递异常",
+              "请人修复投递（person / delivery）"
+            ],
+            [
+              "3",
+              "问题还没人答",
+              "请人回答（person / answer）"
+            ],
+            [
+              "4",
+              "最新报告说可以验收",
+              "请人验收（person / review）"
+            ],
+            [
+              "5",
+              "受阻或失败，仍在等人",
+              "请人排除障碍（person / blocked 或 failed）"
+            ],
+            [
+              "6",
+              "还没派人，或派工仍在排队",
+              "等空位（working / queued）"
+            ],
+            [
+              "7",
+              "报告写着等待，或这次指派已结束",
+              "暂时空闲（idle）"
+            ],
+            [
+              "8",
+              "其余情形",
+              "助手在工作（working）"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/core/stage.ts",
+            8,
+            20,
+            "ticketStage"
+          ]
+        },
+        {
+          "h3": "说“可以验收了”，还要等谁？"
+        },
+        "助手报 `ready`（可验收）时，没跟踪其他事项就可以完成。若挂着好几份改动，优先只看这张单自己开的 PR，没有才看全部。等要看的都关闭，取时间最晚的结果。",
+        {
+          "source": [
+            "src/core/tickets.ts",
+            95,
+            100,
+            "own.length"
+          ]
+        },
+        "结单或拒绝恢复时，系统会解开原有分工。还没人管、没确认也没裁决的跟进，会回去重新评估。换掉旧问题时，尚未寄出的提问也一起撤下，已经发到群里的话就收不回来了。",
+        {
+          "source": [
+            "src/core/tickets.ts",
+            294,
+            307,
+            "this.queueForEval"
+          ]
+        },
+        {
+          "source": [
+            "src/core/replies.ts",
+            44,
+            47,
+            "attention-reply"
+          ]
+        },
+        {
+          "links": [
+            [
+              "跟随回执看重发条件",
+              "#persistence-outbox"
+            ]
+          ]
+        },
+        {
+          "code": [
+            "逐行读懂 ticketStage（摘自 src/core/stage.ts · L9–21，附中文注解）",
+            "export function ticketStage(ticket: Ticket): TicketStage {\n  if (ticket.ended) return { stage: 'ended' }                  // ① 已关单最优先，直接结束\n  if (ticket.delivery) return { stage: 'person', action: 'delivery' } // ② 投递失败等人排查\n  if (ticket.attention) return { stage: 'person', action: 'answer' }  // ③ 有问题在等你回答\n  const assignment = latestAssignment(ticket)\n  const report = assignment?.report?.state\n  if (report === 'ready') return { stage: 'person', action: 'review' } // ④ 成果做好等你审阅\n  // ⑤ 阻塞或失败后，只要人类发了新消息，waitsForPerson 就为假，工单会自动回到执行器手里\n  if ((report === 'blocked' || report === 'failed') && waitsForPerson(ticket)) return { stage: 'person', action: report }\n  if (!assignment || assignment.state === 'pending') return { stage: 'working', action: 'queued' } // ⑥ 等槽位\n  if (report === 'waiting' || assignment.state === 'ended') return { stage: 'idle' } // ⑦ 本轮结束等触发\n  return { stage: 'working' }                                  // ⑧ 其余情况都是在认真干活\n}"
+          ]
+        },
+        {
+          "tip": "30 秒自检｜测试通过后工单还在等人，先读 `src/core/stage.ts` 的 `ticketStage`。按顺序查待投递消息、待答问题和等待验收的报告，首个命中项决定显示状态。"
+        }
+      ]
+    },
+    {
+      "id": "runtime-sessions",
+      "group": "调度与执行",
+      "title": "测试还在跑，谁来接小林的下一句话？",
+      "summary": "前台和后厨各有工具与收件箱，重启后也能核对旧消息。",
+      "blocks": [
+        "小林追问“现在能验收吗”，后厨还在跑测试。好比餐馆留着一部订餐电话，接线员可以先听你说，厨师照样忙手上的菜。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-05b-sessions-delivery.png",
+            "alt": "主会话与 Worker 的工具范围，以及 AgentDelivery 用会话缓存、历史和收件箱查重的路径",
+            "caption": "先比较两个岗位的工具，再看下半图。重启会清空内存，已落盘的消息号能从历史里找回来。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "前台多久看一次新消息？"
+        },
+        "启动时先锁住存状态的目录，再打开数据库。锁坏了就报错中止，以免两个进程同时改账。程序把收件、判断和执行接起来，前台自己操作期间会暂时压住通知和跟进，做完再恢复，免得自己催自己。",
+        {
+          "source": [
+            "src/app/runtime.ts",
+            90,
+            94,
+            "lockSync(machine.stateDir"
+          ]
+        },
+        {
+          "source": [
+            "src/app/runtime.ts",
+            137,
+            165,
+            "this.quiet"
+          ]
+        },
+        "通常每两秒检查一次，新消息存好也会催一次。上一轮还在忙，十次催促合成一次追加检查，即使上一轮失败也能继续。每轮先叫醒排队的动作，再看系统是否还开着、哪些评估已经到期。",
+        {
+          "source": [
+            "src/app/passes.ts",
+            28,
+            68,
+            "2000"
+          ]
+        },
+        {
+          "h3": "前台拿得到改文件的工具吗？"
+        },
+        "`restrict`（按岗位列一张可用工具清单）让前台只能拿到部分工具。后厨多了改文件的能力，每次用工具前还要看看工单是否有效。",
+        {
+          "source": [
+            "src/app/sessions.ts",
+            263,
+            296,
+            "tools.restrict"
+          ]
+        },
+        {
+          "table": [
+            [
+              "角色",
+              "手里的工具",
+              "再检查什么"
+            ],
+            [
+              "前台",
+              "调用技能、读取文件和图片、跑命令、查或停作业",
+              "拦截匹配的休眠命令、超过 30 秒的命令请求、超过 5 秒的作业等待"
+            ],
+            [
+              "后厨",
+              "宿主提供的读写、查找、命令、作业和子代理工具",
+              "工单结束就停，新任务另取授权"
+            ]
+          ]
+        },
+        "这里的 30 秒是检查请求参数的门槛。专用预设仍只让命令在前台等五秒。没用专用前台预设，既没写超时又想一直等命令或作业，检查也会拒绝。",
+        {
+          "source": [
+            "src/app/sessions.ts",
+            77,
+            85,
+            "!routed()"
+          ]
+        },
+        {
+          "warn": "前台没有直接写入和编辑按钮，却还可以用 bash 跑命令。会话甚至设置了 `danger-full-access`（宽权限模式）。提示里写“只读”挡不住操作系统层面的写入，部署时还得限制账户、目录和凭据。"
+        },
+        {
+          "source": [
+            "src/app/sessions.ts",
+            145,
+            153,
+            "danger-full-access"
+          ]
+        },
+        {
+          "h3": "重开窗口，会换模型或重读留言吗？"
+        },
+        "只给全新、还没选过模型的会话填初始值。前台读 `eval.model`，后厨读 `executor.model`，选择写在各自的历史里，不改 DSH 的全局默认。",
+        {
+          "source": [
+            "src/app/role-models.ts",
+            14,
+            20,
+            "model/selection"
+          ]
+        },
+        "假设第一轮已经送出请求 `r42`，进程却在确认前重启。重试会用原请求号重建同一个消息号 `dsh-superagent:r42`。先看下面这行如何固定前缀。",
+        {
+          "code": [
+            "逐行读懂 AgentDelivery 的消息号（摘自 src/app/delivery.ts · L16–16）",
+            "export const messageId = (requestId: string) => MessageId(`dsh-superagent:${requestId}`)"
+          ]
+        },
+        {
+          "source": [
+            "src/app/delivery.ts",
+            16,
+            23,
+            "dsh-superagent:${requestId}"
+          ]
+        },
+        "第 32–44 行用 `WeakMap` 按会话缓存集合，实时事件往里补 ID。重启后缓存为空，第 45–55 行先刷盘，再每批读取 512 条历史事件。恢复靠的是这些历史记录。",
+        {
+          "source": [
+            "src/app/delivery.ts",
+            31,
+            55,
+            "handle.read(offset, 512)"
+          ]
+        },
+        {
+          "code": [
+            "逐行读懂 send 的投递条件（摘自 src/app/delivery.ts · L73–75）",
+            "    const id = messageId(requestId)\n    const pending = [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(message => deliveryId(message) === id)\n    if (!seen.ids.has(id) && !pending) {"
+          ]
+        },
+        "第 74 行把下一轮和下一步的待处理消息一起查。第 75 行要求已见集合和收件箱都没有这个 ID，才会执行投递分支。换了请求号，即使正文完全相同，也会当成另一条消息。",
+        {
+          "source": [
+            "src/app/delivery.ts",
+            49,
+            84,
+            "agent.inbox.nextTurn"
+          ]
+        },
+        {
+          "tip": "30 秒排障｜重启后重复收到追问，先比两次的 `requestId` 和目标会话，再查 `delivery.ts` 的 `history` 与 `inbox`。会话已收到而评论区仍为空，就转查外发回执。"
+        }
+      ]
+    },
+    {
+      "id": "executor-background",
+      "group": "调度与执行",
+      "title": "只留一个工作位，怎么会有两个助手在忙？",
+      "summary": "区分真人追问、后台作业和重启恢复。",
+      "blocks": [
+        "小林补发了复现步骤，唯一的工作位却已给了 #43。就像柜台满员时还留一把椅子给回来补材料的人，老单可以临时加座，新单仍要排队。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-05-worker-slots-bg.png",
+            "alt": "WorkerSlots 普通槽位与人类消息 VIP +1 槽位时间轴，以及 30 分钟后台限制和交接策略",
+            "caption": "注意最下面那条红色泳道：即使 3 个普通槽全被 CI 任务占满，小林的追问依然能走 +1 专属槽把 #42 叫醒。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "谁可以用这把加座？"
+        },
+        "把 `maxWorkers`（平常可同时开工的名额）设为 1。#42 空闲后，#43 开工。此刻若 #42 有真人发来的未读消息，唤醒它可以多用一个名额。正在启动和正在干活的同一张单只算一次，全场最多多出一位。普通启动抢不到位置就收到 `Later`（过会儿再试）。",
+        {
+          "source": [
+            "src/executor/dsh.ts",
+            179,
+            194,
+            "by === 'person'"
+          ]
+        },
+        "动手前会重读工单和最新指派，过期就跳过，结束总会归还预留名额。短暂故障首次失败后最多再试三次，回合恢复先等 15 秒。若准备目录的命令失败，目录可能只建了一半，所以 `PrepareFailed` 要停下来检查。",
+        {
+          "source": [
+            "src/executor/dsh.ts",
+            29,
+            32,
+            "TRANSIENT_TRIES = 3"
+          ]
+        },
+        {
+          "source": [
+            "src/executor/dsh.ts",
+            270,
+            284,
+            "PrepareFailed"
+          ]
+        },
+        {
+          "h3": "前台安静了，后台的测试怎么办？"
+        },
+        "`idle` 只表示眼下这一轮不再说话。顺着图分两路读，先看是否已经交棒，再看剩下的工作要等多久。",
+        {
+          "graph": [
+            [
+              [
+                [
+                  "idle",
+                  "Worker 空闲",
+                  "executor-background"
+                ]
+              ],
+              [
+                [
+                  "h",
+                  "已交接",
+                  "executor-background"
+                ],
+                [
+                  "q",
+                  "仍需等待",
+                  "executor-background"
+                ]
+              ],
+              [
+                [
+                  "r",
+                  "收集结束通知",
+                  "runtime-sessions"
+                ],
+                [
+                  "w",
+                  "静默或到限",
+                  "executor-background"
+                ]
+              ]
+            ],
+            [
+              [
+                "idle",
+                "h"
+              ],
+              [
+                "idle",
+                "q"
+              ],
+              [
+                "h",
+                "r"
+              ],
+              [
+                "q",
+                "w"
+              ]
+            ]
+          ]
+        },
+        {
+          "table": [
+            [
+              "遇到什么情况",
+              "请来的子代理",
+              "后台命令"
+            ],
+            [
+              "已经交棒",
+              "停止子代理",
+              "记住还在跑的作业，结束后悄悄送回结果"
+            ],
+            [
+              "普通一轮结束",
+              "等子代理结束，再查一遍",
+              "只等还没交棒的作业"
+            ],
+            [
+              "从空闲起等满 30 分钟",
+              "仍可继续",
+              "停止受时限约束的作业，留下提示，必要时报 waiting（等待）"
+            ]
+          ]
+        },
+        "交棒要看先后。报可验收或等答复后没有新投递，或者工单仍在等人，才有交棒的可能。若报告后真人又开启了新一轮，就不能按旧报告收场。",
+        {
+          "source": [
+            "src/executor/dsh.ts",
+            614,
+            630,
+            "handedOff(before)"
+          ]
+        },
+        {
+          "source": [
+            "src/executor/dsh.ts",
+            634,
+            667,
+            "killJobs"
+          ]
+        },
+        "同一批子代理还没结束，多次检查会共用一次等待。系统也记下哪些取消是自己叫停子代理造成的，下一次空闲时就能分清原因。",
+        {
+          "source": [
+            "src/executor/background.ts",
+            45,
+            54,
+            "joins.delete"
+          ]
+        },
+        {
+          "h3": "重启后，从哪一步继续？"
+        },
+        "沿下面的恢复路径看 #42。还在排队的单、已经交过稳定报告的单和干到一半的单，各有不同去处。",
+        {
+          "trace": [
+            [
+              "Runtime 启动",
+              "resume",
+              "请执行器检查还没结单的工作。",
+              [
+                "src/app/runtime.ts",
+                212,
+                215,
+                "this.executor.resume()"
+              ]
+            ],
+            [
+              "resume",
+              "assignmentInterrupted",
+              "按创建时间逐张检查。保留收件箱，停掉残留工作。排队中又没在等人的，重新排队。",
+              [
+                "src/executor/dsh.ts",
+                524,
+                536,
+                "keepInbox: true"
+              ]
+            ],
+            [
+              "Assignments.interrupted",
+              "重开或补投",
+              "稳定报告之后没再收到新任务，就沿用报告并补交未读消息。否则带着恢复说明重新派工。",
+              [
+                "src/core/assignments.ts",
+                83,
+                91,
+                "RECOVERY_NOTE"
+              ]
+            ]
+          ]
+        },
+        {
+          "warn": "恢复的是工作记录。外部命令可能早已改过文件，重开前要核对工作目录、分支和最后一份报告。"
+        },
+        {
+          "code": [
+            "逐行读懂 WorkerSlots.reserve（摘自 src/executor/dsh.ts · L192–196）",
+            "reserve(ticketId: string, by: 'launch' | 'wake' | 'person'): void {\n  if (this.starting.has(ticketId)) return                      // 已经预留过槽位，重复调用直接放行\n  // 关键设计：只有人类消息 (by === 'person') 允许上限 + 1；满员时抛 Later 让队列稍后再试，不计失败次数\n  if (this.used() >= this.max() + (by === 'person' ? 1 : 0)) throw new Later('No worker slot is free')\n  this.starting.set(ticketId, by)                              // 同步占位，防止并发请求抢同一个最后空位\n}"
+          ]
+        },
+        {
+          "tip": "30 秒排障｜满员时补充消息没有唤醒助手，先在 `src/executor/dsh.ts` 查 `by === 'person'`。若助手看似空闲却一直占位，再核对后台作业是否结束。"
+        }
+      ]
+    },
+    {
+      "id": "persistence-outbox",
+      "group": "持久化与副作用",
+      "title": "回复发到一半断电，醒来还要再发吗？",
+      "summary": "本地回执和平台上的送达证据要分开核对。",
+      "blocks": [
+        "小林已经看见回复，助手却在登记“已发送”前断了电。好比挂号信送到了，邮局还没录入签收单，补寄之前得先问收件人。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-06-crash-outbox.png",
+            "alt": "从 SAVEPOINT 事务提交、effect 版本锁、平台隐藏标记到崩溃重启后防重发的四步时序图",
+            "caption": "重点看第 4 步：哪怕评论已经发到 GitHub 但本地没来得及改状态，重启后靠隐藏标记也能识别“已经发过了”。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "哪些账必须一起记？"
+        },
+        "SQLite 是保存在本机的数据库。它用 WAL（先写日志）和 `synchronous=FULL`（严格等待写盘）保存记录。看这九张表时，先分清 Effects（待办动作队列）和 Outbox（带回执的寄信箱）。前者管接下来做什么，后者管哪封信寄到了。",
+        {
+          "table": [
+            [
+              "职责",
+              "表",
+              "查什么"
+            ],
+            [
+              "配置",
+              "kv",
+              "设置和游标等键值"
+            ],
+            [
+              "接收",
+              "trigger、disposition、trigger_thread",
+              "原始触发、去向和线程关联"
+            ],
+            [
+              "决策",
+              "thread、decision、ticket",
+              "活跃评估、决定和工单现状"
+            ],
+            [
+              "异步执行",
+              "effect、outbox",
+              "待执行动作及外发回执"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/app/store.ts",
+            60,
+            116,
+            "synchronous=FULL"
+          ]
+        },
+        "一笔操作里还能设 SAVEPOINT（数据库里的存档点）。内层失败就退回这一点，成功就把收尾工作交给外层。最外层提交后才执行这些回调，失败会另报。要挺过断电的事得写进 `effect` 表，光记在内存里会丢。",
+        {
+          "source": [
+            "src/app/store.ts",
+            143,
+            159,
+            "ROLLBACK TO"
+          ]
+        },
+        {
+          "h3": "刚处理完旧消息，会把新留言一起划掉吗？"
+        },
+        "先看每种动作按什么编号排队。比如投递按工单号合并，小林连补两句话，待办内容就会更新。",
+        {
+          "table": [
+            [
+              "副作用种类",
+              "键",
+              "作用"
+            ],
+            [
+              "assessment",
+              "评估 ID",
+              "准备候选卡片"
+            ],
+            [
+              "launch",
+              "指派 ID",
+              "启动执行器"
+            ],
+            [
+              "delivery",
+              "工单 ID",
+              "送入积压输入"
+            ],
+            [
+              "relay",
+              "请求 ID",
+              "主动传给主会话"
+            ],
+            [
+              "notice",
+              "通知名称",
+              "静默注入主会话"
+            ],
+            [
+              "reply",
+              "消息 ID",
+              "发往渠道"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/app/effects.ts",
+            11,
+            24,
+            "EffectPayloads"
+          ]
+        },
+        "同种动作遇到相同编号，保留队号 `seq`，把版本 `generation` 加一并清掉旧错误。旧任务无论成功还是要重试，都得拿原队号和原版本来对。下面最后一行的零，正说明新留言保住了。",
+        {
+          "code": [
+            "示例时序 · 假设同一条 delivery",
+            "开始处理   seq=8  generation=2\n新输入到达 seq=8  generation=3\n旧尝试完成 只删除 generation=2 的行，影响 0 行"
+          ]
+        },
+        {
+          "source": [
+            "src/app/effects.ts",
+            61,
+            64,
+            "generation = generation + 1"
+          ]
+        },
+        {
+          "source": [
+            "src/app/effects.ts",
+            133,
+            143,
+            "generation = ?"
+          ]
+        },
+        "一般失败从等两秒开始，逐次翻倍，最多一分钟。连败三次可以亮红灯，静默处理器例外。`Later` 只延后，不算失败。主动转告和悄悄通知各排各的队，各自只看第一条，没到时间也不能插队。",
+        {
+          "source": [
+            "src/app/effects.ts",
+            108,
+            113,
+            "ORDER BY seq LIMIT 1"
+          ]
+        },
+        {
+          "h3": "第一封寄不出去，后面的都堵住吗？"
+        },
+        "寄信箱平时一次发一封，暂停就不发。回复失败从五秒起越等越久，最多五分钟。同一工单、同一会话里，前一封待发信失败不到三次，后件要等。满三次后可绕过，前件仍可再试。一直收到 `Later` 就不会累加次数。",
+        {
+          "source": [
+            "src/app/store.ts",
+            251,
+            261,
+            "IFNULL(effect.attempts, 0)"
+          ]
+        },
+        "回到断电那一刻。本地 `pending`（待发送）可能只差一笔登记。顺着下面的路径看两种渠道，GitHub 回头查自己写的暗记，飞书把稳定编号交给平台认重。",
+        {
+          "trace": [
+            [
+              "Outbox.send",
+              "持久队列",
+              "只有首次登记回执成功，才在同一笔操作里排入回信。",
+              [
+                "src/app/outbox.ts",
+                24,
+                31,
+                "store.receipts.add"
+              ]
+            ],
+            [
+              "reply 处理器",
+              "渠道",
+              "重查待发状态、先后顺序和渠道许可。渠道永久失效就记下原因。",
+              [
+                "src/app/outbox.ts",
+                41,
+                50,
+                "sources.send"
+              ]
+            ],
+            [
+              "GitHub 分支",
+              "查评论再发送",
+              "查自己发过的评论，有要求时还要核对回复对象。找到对应暗记就算发过。",
+              [
+                "src/sources/github-channel.ts",
+                34,
+                39,
+                "includes(marker)"
+              ]
+            ],
+            [
+              "飞书分支",
+              "话题回复",
+              "回复原话题时附上固定消息号，方便飞书认出重试。",
+              [
+                "src/sources/feishu-channel.ts",
+                18,
+                24,
+                "--idempotency-key"
+              ]
+            ]
+          ]
+        },
+        {
+          "code": [
+            "GitHub 标记模板 · message.id 由发送端填入",
+            "<!-- dsh-superagent:${message.id} -->"
+          ]
+        },
+        "确认回信按来件编号认，提问按问题编号认，普通回复还把正文和来件或工单编号放在一起。尚未发出的可以撤销，最终回执留着防重。",
+        {
+          "source": [
+            "src/app/store.ts",
+            284,
+            287,
+            "DELETE FROM outbox"
+          ]
+        },
+        {
+          "warn": "平台收信和本地记账分两次完成。暗记若读不回来，或者平台没认出重复编号，仍有重发风险。"
+        },
+        {
+          "code": [
+            "逐行读懂 Effects 防覆盖回写（摘自 src/app/effects.ts · L133–144）",
+            "// 把“第几号 + 第几代”同时写进 WHERE，发送期间若被重排，旧任务回来绝不会误删新任务\nconst own = 'kind = ? AND key = ? AND seq = ? AND generation = ?'\nconst ownRow = [kind, row.key, row.seq, row.generation] as const\nif (!failure) this.store.db.prepare(`DELETE FROM effect WHERE ${own}`).run(...ownRow) // 成功才删\nelse if (this.stopped) return                                  // 停机时保留现场，下次启动继续\nelse if (failure.error instanceof Later) {                     // 只是暂缓（如没空位），不增加失败计数！\n  this.store.db.prepare(`UPDATE effect SET due = ? WHERE ${own}`).run(this.now() + handler.retry[0], ...ownRow)\n} else {                                                       // 真失败：指数退避并累加 attempts\n  const delay = Math.min(handler.retry[1], handler.retry[0] * 2 ** Math.min(row.attempts, 16))\n  this.store.db.prepare(`UPDATE effect SET attempts = attempts + 1, error = ?, due = ? WHERE ${own}`)\n    .run(String(failure.error).slice(0, 1000), this.now() + delay, ...ownRow)\n}"
+          ]
+        },
+        {
+          "tip": "30 秒排障｜回信迟迟不出，先查 `src/app/effects.ts` 的排队顺序与重试次数。若重试时内容变了，把同一条记录的 `seq` 和 `generation` 一起比较。"
+        }
+      ]
+    },
+    {
+      "id": "verification-limits",
+      "group": "验证与边界",
+      "title": "小林没收到回复，从哪里开始查？",
+      "summary": "借测试预期定位问题，再分清哪些事要到现场确认。",
+      "blocks": [
+        "小林等了很久，评论区还是空的。像查一件迟到的快递，先找揽收记录，再查中转和签收，就能知道该找哪一站。",
+        {
+          "image": {
+            "path": "_guide_assets/sa-08-test-invariants.png",
+            "alt": "并发停单、真人额外槽位、暂停恢复及五秒超时四项测试预期，与四项原型边界对照",
+            "caption": "左栏用来找断言，右栏用来列部署前的检查项。两栏独立阅读，本次没有运行 Vitest。",
+            "width": 760
+          }
+        },
+        {
+          "h3": "先确定卡在哪一站"
+        },
+        "找不到来件编号，先查监听范围。来件在却没工单，看谁有权派活。工单在却没动，核对空位和待答问题。报告已交还看不到回复，再查寄信箱。",
+        {
+          "links": [
+            [
+              "入口缺了一条消息",
+              "#sources-intake"
+            ],
+            [
+              "有候选却没建单",
+              "#policy-admission"
+            ],
+            [
+              "有票却未执行",
+              "#executor-background"
+            ],
+            [
+              "已发送但回执仍等待",
+              "#persistence-outbox"
+            ]
+          ]
+        },
+        {
+          "h3": "怎样用仓库里的测试核对判断？"
+        },
+        "下表列的是测试作者安排的情境和期望。模拟时钟能把半小时快进过去，模拟飞书能数一共调用几次。这里仅阅读了这些测试。",
+        {
+          "table": [
+            [
+              "测试文件",
+              "试着改变一个条件",
+              "按测试应当看到什么"
+            ],
+            [
+              "policy.spec.ts",
+              "把陌生人的明确委托权限降一级",
+              "旧授权失效，列名机器人即使点名也只算推断"
+            ],
+            [
+              "runtime-concurrency.spec.ts",
+              "满员时由真人追问。另一次把时钟拨快半小时",
+              "前一例读完积压消息，后一例停作业、留子代理并报告等待"
+            ],
+            [
+              "bundle-patch.spec.ts",
+              "装好预设，检查两个岗位的工具",
+              "两边命令和作业都只等五秒，前台没有直接写入和编辑工具"
+            ],
+            [
+              "outbox.spec.ts",
+              "暂停时排入回信，再恢复发送",
+              "模拟飞书从零次调用变成收到正文，回执从待发变成已发"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "tests/policy.spec.ts",
+            153,
+            160,
+            "revalidate(mandate)"
+          ]
+        },
+        {
+          "source": [
+            "tests/runtime-concurrency.spec.ts",
+            483,
+            495,
+            "h.subagents.live(child)"
+          ]
+        },
+        "试着把“停单”和“会话准备好”的顺序交换。测试先让一次投递挂起，等人停掉另一单才解除等待，随后核对新增投递里没有已停会话。满员时则单独验证真人可以唤醒空闲助手。",
+        {
+          "source": [
+            "tests/runtime-concurrency.spec.ts",
+            51,
+            67,
+            "not.toContain(one.sessionId)"
+          ]
+        },
+        {
+          "source": [
+            "tests/runtime-concurrency.spec.ts",
+            146,
+            156,
+            "maxWorkers: 1"
+          ]
+        },
+        "暂停和停单的预期不同。准备阶段被暂停时，测试同时检查任务仍是 `pending`、启动请求仍在队列。恢复后还要看到同一单变成 `running`。",
+        {
+          "source": [
+            "tests/runtime-concurrency.spec.ts",
+            108,
+            126,
+            "effects.pending('launch')"
+          ]
+        },
+        {
+          "source": [
+            "tests/bundle-patch.spec.ts",
+            33,
+            39,
+            "maxWaitTimeoutMs: 5000"
+          ]
+        },
+        "若怀疑前台越权，找装配测试里被关掉的写入开关。若怀疑回信被吞，找暂停时调用次数为零、恢复后才出现正文的断言。",
+        {
+          "source": [
+            "tests/bundle-patch.spec.ts",
+            55,
+            67,
+            "write: false, edit: false"
+          ]
+        },
+        {
+          "source": [
+            "tests/outbox.spec.ts",
+            17,
+            27,
+            "lark.mock.calls.length"
+          ]
+        },
+        {
+          "h3": "搬到真实环境，还要检查什么？"
+        },
+        "测试里的假收件人不能替真实平台签收。下表列出部署时值得单独核对的四件事。",
+        {
+          "table": [
+            [
+              "要检查的地方",
+              "为什么重要",
+              "从哪查起"
+            ],
+            [
+              "运行目录",
+              "一个状态目录只让一个进程写",
+              "检查启动锁和运行状况"
+            ],
+            [
+              "历史记录",
+              "已完成的待办会清理，历史和最终回执未见自动归档",
+              "统计增长，保留认重需要的回执"
+            ],
+            [
+              "命令权限",
+              "超时和输出上限限制不了能访问哪些文件",
+              "核对账户、环境变量和工作目录"
+            ],
+            [
+              "接入新渠道",
+              "某些分支仍专门处理 GitHub 和飞书",
+              "查字数、链接、PR 绑定、内置技能与初始化设置"
+            ]
+          ]
+        },
+        {
+          "source": [
+            "src/infra/commands.ts",
+            68,
+            76,
+            "await exec(program, args"
+          ]
+        },
+        {
+          "source": [
+            "docs/007-architecture.md",
+            277,
+            286,
+            "Some generic modules"
+          ]
+        },
+        {
+          "warn": "本册核对的是指定版本的源码。没有启动宿主、调用模型、运行 Vitest、模拟数据库断电或向 GitHub 和飞书发信。"
+        },
+        {
+          "tip": "30 秒自检｜怀疑暂停吞掉任务，先看 `runtime-concurrency.spec.ts` 的启动队列断言。怀疑命令等得过久，再到 `bundle-patch.spec.ts` 对照两套预设的 5000 毫秒限制。"
+        }
+      ]
+    }
+  ]
+}
