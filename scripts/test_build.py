@@ -3,8 +3,16 @@ import json
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+if __package__:
+    from . import render_diagram as diagram
+else:
+    import render_diagram as diagram
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / 'references' / 'example.json'
@@ -122,6 +130,66 @@ class BuildTests(unittest.TestCase):
         self.assertIn('较长段落', self.build(reader=False))
         self.assertFalse((self.out / 'README.md').exists())
         self.build('--verify', reader=False)
+
+
+class DiagramTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.spec = self.root / '图.json'
+        self.out = self.root / 'out'
+        self.item = {'name': '示例', 'title': '甲 < 乙', 'items': [['接单', '复核 & 交付', 'emerald']]}
+        self.spec.write_text(json.dumps(self.item), encoding='utf-8')
+        self.args = ['--spec', str(self.spec), '--out', str(self.out)]
+
+    def test_templates_and_fragments(self):
+        batch = [dict(self.item, name=kind, type=kind) for kind in ('cards', 'lanes', 'flow')]
+        batch.extend([
+            {'name': 'seq', 'type': 'sequence', 'items': [['甲', '交付', '乙']]},
+            {'name': 'compare', 'type': 'matrix', 'items': [['角色', '职责'], ['甲', '复核']]},
+            {'name': 'raw.png', 'html': ['<p>中文</p>', '<code>ok</code>']},
+        ])
+        pages = dict(diagram.pages(batch, 960))
+        self.assertEqual(len(pages), 6)
+        self.assertIn('甲 &lt; 乙', pages['cards.png'])
+        self.assertIn('复核 &amp; 交付', pages['lanes.png'])
+        self.assertIn('class="flow"', pages['flow.png'])
+        self.assertIn('<span>交付</span>', pages['seq.png'])
+        self.assertIn('<td>复核</td>', pages['compare.png'])
+        self.assertIn('<p>中文</p><code>ok</code>', pages['raw.png'])
+        self.assertIn('width:960px', pages['raw.png'])
+
+    def test_invalid_batch(self):
+        for bad in ([], {}, dict(self.item, name='../x'), dict(self.item, type='unknown'),
+                    dict(self.item, items=[['a', 'b', 'green']]), dict(self.item, html=['x']),
+                    dict(self.item, type='matrix', items=[['a', 'b'], ['c']]),
+                    [self.item, dict(self.item, name='示例.png')]):
+            with self.subTest(spec=bad), self.assertRaises(ValueError):
+                diagram.pages(bad, 1120)
+
+    def test_missing_browser(self):
+        with patch.object(diagram, 'find_browser', return_value=None), redirect_stderr(StringIO()) as err:
+            self.assertEqual(diagram.main(self.args), 2)
+        self.assertIn('请安装 Microsoft Edge 或 Google Chrome', err.getvalue())
+        self.assertFalse(self.out.exists())
+
+    def test_check_writes_nothing(self):
+        with patch.object(diagram, 'find_browser', return_value=Path('edge')), \
+                patch.object(diagram.subprocess, 'run') as run, redirect_stdout(StringIO()):
+            self.assertEqual(diagram.main(self.args + ['--check']), 0)
+            run.assert_not_called()
+        self.assertEqual(list(self.root.iterdir()), [self.spec])
+
+    @unittest.skipUnless(diagram.find_browser(), '需要 Edge 或 Chrome')
+    def test_real_png(self):
+        cmd = [sys.executable, '-B', '-X', 'utf8', diagram.__file__, *self.args]
+        result = subprocess.run(cmd, capture_output=True, encoding='utf-8')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = (self.out / '示例.png').read_bytes()
+        self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(int.from_bytes(data[16:20], 'big'), 2240)
+        self.assertGreater(int.from_bytes(data[20:24], 'big'), 300)
 
 
 if __name__ == '__main__':

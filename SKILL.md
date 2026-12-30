@@ -26,6 +26,8 @@ description: 从仓库源码和运行证据编写、补全或审校中文图解�
 
 生成书册时先读[大纲与块格式](references/format.md)，可复制[可运行示例](references/example.json)。用 UTF-8 JSON 表达内容，版式、目录、图片、检索和打包交给生成器。章节标题用读者的问题，段落结论先行。流程用 flow，分支用 graph，调用证据用 trace，条件对照用 panel 或 table。
 
+缺少截图或需要复杂结构、泳道、时序图时，优先用 `scripts/render_diagram.py` 渲染高清中文 PNG 并通过 `image` 块嵌入。
+
 新手册优先使用 `--reader`，在独立输出目录得到可直接阅读的 Markdown、单文件 HTML 和离线包。下列命令在技能目录执行，使用 Python 3.9+ 标准库，参数请换成实际路径。已有项目若自行生成 Markdown 或插入截图，沿用它的命令，避免两套生成器覆盖同一文件。
 
 ```sh

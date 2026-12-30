@@ -70,6 +70,8 @@ python -B -X utf8 scripts/build.py references/example.json . out/demo --reader -
 
 跨仓库对照用公共父目录作源码根，省略 `blob`，在 `scope` 中逐仓列出完整提交。闭源章节用 `warn` 说明无本地源码，仅附官方或已核实的 HTTPS 链接。详见[大纲格式](references/format.md)。
 
+可选的 [高清中文绘图工具](references/format.md#生成高清中文原理图可选) 使用本机 Edge 或 Chrome。用 `python -B -X utf8 scripts/render_diagram.py --spec diagrams.json --check` 自检配置与浏览器。
+
 在仓库根目录运行标准库自测，临时产物会自动清理。
 
 ```sh

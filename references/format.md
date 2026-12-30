@@ -79,6 +79,23 @@ alt 描述画面，caption 告诉读者观察什么和怎样判断。生成器�
 
 若需兼容已按小节配图的项目，可在章节的 figures 数组中使用同样的对象，并加 heading 指向该章唯一的 h3 标题。也兼容用 `"image":"task"` 表示 `assets/guide/task.png`。同一张插图只需选择一种写法。
 
+### 生成高清中文原理图（可选）
+
+`diagrams.json` 用 UTF-8 写单个对象或对象数组。例子会生成 `route.png`，可在 `image.path` 填 `docs/screens/route.png`。
+
+```json
+{"name":"route","title":"谁接单？","type":"flow","items":[["前台","检查权限","blue"],["助手","领取工单","emerald"]]}
+```
+
+`cards`（默认）、`lanes`、`flow` 每行写标题、说明和可选颜色。`sequence` 每行写发送方、消息、接收方。`matrix` 首行为表头，各行等长。也可把 `type` 和 `items` 换成 `"html":["<p>查看 <code>inbox</code></p>"]`，仅使用可信的静态片段。可选 `subtitle`、`footer`。主题提供 `.mono` 及 blue、indigo、emerald、amber、rose、slate 六色。
+
+```sh
+python -B -X utf8 scripts/render_diagram.py --spec diagrams.json --check
+python -B -X utf8 scripts/render_diagram.py --spec diagrams.json --out "<源码根>/docs/screens" --width 1120 --scale 2
+```
+
+`--check` 只查配置和浏览器路径。渲染使用本机 Edge 或 Chrome，默认宽 1120 像素、2 倍输出，高度随内容调整。请确保本机有中文字体并打开 PNG 核对排版。
+
 ## 每个内容块只放一个键
 
 - 正文用字符串或 {"p":"正文"}，小节用 {"h3":"问题"}。不手写章号。
